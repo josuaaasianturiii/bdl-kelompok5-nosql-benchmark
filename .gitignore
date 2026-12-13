@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+~$*.docx
+dataset/*.jsonl
+.DS_Store
+Thumbs.db

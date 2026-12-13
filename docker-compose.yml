@@ -1,0 +1,22 @@
+services:
+  ravendb:
+    image: ravendb/ravendb:latest
+    container_name: bdl-ravendb
+    ports:
+      - "8080:8080"
+      - "38888:38888"
+    environment:
+      - RAVEN_Setup_Mode=None
+      - RAVEN_Security_UnsecuredAccessAllowed=PrivateNetwork
+      - RAVEN_License_Eula_Accepted=true
+    volumes:
+      - ravendb_data:/var/lib/ravendb/data
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4G
+    restart: unless-stopped
+
+volumes:
+  ravendb_data:

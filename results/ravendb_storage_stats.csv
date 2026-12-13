@@ -1,0 +1,4 @@
+run,count_of_documents,count_of_indexes,size_on_disk_mb
+1,100000,2,400.12
+2,100000,2,400.12
+3,100000,2,400.12
