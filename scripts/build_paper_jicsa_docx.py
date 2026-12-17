@@ -114,6 +114,28 @@ def add_jicsa_table(doc: Document, caption: str, headers: list[str], rows: list[
     doc.add_paragraph()
 
 
+def add_reference(doc: Document, parts: list[tuple[str, bool]]) -> None:
+    """One APA reference entry with italic parts and a 1.27 cm hanging indent."""
+    p = doc.add_paragraph()
+    p.paragraph_format.left_indent = Cm(1.27)
+    p.paragraph_format.first_line_indent = Cm(-1.27)
+    for text, italic in parts:
+        run = p.add_run(text)
+        run.italic = italic
+        run.font.size = Pt(11)
+
+
+def add_figure(doc: Document, path: Path, caption: str, width_in: float = 5.8) -> None:
+    """Insert a figure from results/ (fails loudly if missing) with its caption below."""
+    if not path.exists():
+        raise FileNotFoundError(f"Figure not found: {path}")
+    p_img = doc.add_paragraph()
+    p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_img.add_run().add_picture(str(path), width=Inches(width_in))
+    p_cap = doc.add_paragraph(caption)
+    p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
 def read_summary(path: Path) -> list[dict[str, str]]:
     """Load summary CSV rows."""
     with path.open("r", encoding="utf-8") as f:
@@ -124,6 +146,13 @@ def main() -> None:
     root_dir = Path(__file__).resolve().parent.parent
     summary_rows = read_summary(root_dir / "results" / "ravendb_summary.csv")
     chart_path = root_dir / "results" / "ravendb_benchmark_chart.png"
+    results_dir = root_dir / "results"
+    fs_rows = read_summary(results_dir / "firestore_summary.csv")
+    fs_storage = read_summary(results_dir / "firestore_storage_stats.csv")
+    fs = {r["operation"]: r for r in fs_rows}
+
+    def num(value: str, digits: int = 2) -> str:
+        return f"{float(value):,.{digits}f}"
 
     doc = Document()
     configure_jicsa_document(doc)
@@ -140,7 +169,7 @@ def main() -> None:
     p_auth = doc.add_paragraph()
     p_auth.add_run("Josua Sianturi").bold = True
     p_auth.add_run("1*, ")
-    p_auth.add_run("Swasti Silaban").bold = True
+    p_auth.add_run("Swasti Maristella Sihombing").bold = True
     p_auth.add_run("1")
 
     add_p(
@@ -196,7 +225,16 @@ def main() -> None:
         "processor (6 cores, 12 threads) and 8 GB RAM (7.21 GB usable; WSL2 Docker VM limit 1.916 GiB). "
         "All benchmark workloads were executed from Python 3.14.7 using persistent HTTP sessions (requests.Session)."
     )
-    add_placeholder(doc, "[Add Firebase Firestore experimental environment details here (Swasti).]")
+    add_p(
+        doc,
+        "Firebase Firestore was evaluated through the Firebase Local Emulator Suite (Firebase CLI 14 with a Java 21 runtime), "
+        "packaged as a custom Docker image and deployed with the same Docker Compose resource limits as RavenDB (2.0 CPU cores, "
+        "4 GB memory). The host was a Windows 11 laptop (Lenovo IdeaPad Flex 5 14IAU7) with a 12th-generation Intel Core i3-1215U "
+        "processor (6 cores, 8 threads) and 8 GB RAM (7.57 GB usable; effective container limit 3.611 GiB imposed by the WSL2 VM). "
+        "Workloads were issued from Python 3.14.4 with the official google-cloud-firestore client library. Because the two systems "
+        "were measured on different hosts and the emulator runs locally without network latency or Firestore's distributed "
+        "Spanner-based backend, the Firestore figures characterize the emulator rather than the production service."
+    )
 
     doc.add_heading("3.2 Dataset Design and Workload Scenarios", level=2)
     add_p(
@@ -207,6 +245,14 @@ def main() -> None:
         "(1) Bulk Insert of 100,000 documents (batch size = 1,000); (2) Read by Key (1,000 random lookups); "
         "(3) Filtered and Aggregation Queries in RQL (200 queries after index warm-up); and (4) Single-Document PATCH Updates (1,000 random updates)."
     )
+    add_p(
+        doc,
+        "The Firestore workload reused the same dataset, random seed, operation counts, and CSV format, with all documents deleted "
+        "through the emulator endpoint before every run. Three adaptations follow from Firestore's design: bulk insert used "
+        "WriteBatch commits of 500 documents; the per-category aggregation was expressed as six count() queries because Firestore "
+        "offers no GROUP BY; and, since the emulator exposes no disk statistics, storage was estimated with Firestore's documented "
+        "document-size formula (excluding indexes) while memory was read from docker stats."
+    )
 
     # 4. Results
     doc.add_heading("4. Results", level=1)
@@ -216,13 +262,13 @@ def main() -> None:
         "Table 1. Architectural Comparison of RavenDB and Firebase Firestore",
         ["Dimension", "RavenDB (v7.2.11)", "Firebase Firestore"],
         [
-            ["Purpose & Origin", "Hibernating Rhinos (2010), .NET; ACID document store", "[Fill Firestore]"],
-            ["Data Model", "JSON documents + Attachments, Time Series, Counters, Revisions", "[Fill Firestore]"],
-            ["Storage & Architecture", "Voron (memory-mapped B+Tree, CoW, WAL), Corax/Lucene, Raft", "[Fill Firestore]"],
-            ["Query Language & API", "RQL (SQL-like), Auto-Indexing, Map-Reduce, REST/SDK", "[Fill Firestore]"],
-            ["Consistency & ACID", "Full ACID on documents/cluster; eventual indexing (tunable)", "[Fill Firestore]"],
-            ["Scalability", "Vertical (OS page cache) & horizontal (sharding v6+, replicas)", "[Fill Firestore]"],
-            ["Ecosystem & AI", "AGPLv3 Docker/Cloud, native Vector Search (HNSW v7+)", "[Fill Firestore]"],
+            ["Purpose & Origin", "Hibernating Rhinos (2010), .NET; ACID document store", "Google; successor of Datastore, launched 2019; serverless app database"],
+            ["Data Model", "JSON documents + Attachments, Time Series, Counters, Revisions", "Schemaless documents grouped in collections and subcollections"],
+            ["Storage & Architecture", "Voron (memory-mapped B+Tree, CoW, WAL), Corax/Lucene, Raft", "Built on Spanner (documents and index entries as rows); multi-tenant"],
+            ["Query Language & API", "RQL (SQL-like), Auto-Indexing, Map-Reduce, REST/SDK", "SDK/REST/gRPC queries; automatic + composite indexes; count/sum/avg; no JOIN"],
+            ["Consistency & ACID", "Full ACID on documents/cluster; eventual indexing (tunable)", "Strongly consistent reads; serializable ACID transactions"],
+            ["Scalability", "Vertical (OS page cache) & horizontal (sharding v6+, replicas)", "Automatic horizontal scaling; 99.99% regional / 99.999% multi-region SLA"],
+            ["Ecosystem & AI", "AGPLv3 Docker/Cloud, native Vector Search (HNSW v7+)", "Proprietary managed service; KNN vector search"],
         ],
     )
 
@@ -260,7 +306,34 @@ def main() -> None:
         p_cap = doc.add_paragraph("Fig. 1. RavenDB throughput and latency (Mean ± SD across 3 runs)")
         p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-    add_placeholder(doc, "[Insert Table 3 and comparative figures for Firebase Firestore results here (Swasti).]")
+    add_jicsa_table(
+        doc,
+        "Table 3. Firebase Firestore (Emulator) Benchmark Summary Across Three Independent Runs (Mean ± SD)",
+        ["Operation", "Total Time (s)", "Throughput (ops/s)", "Avg (ms)", "p95 (ms)", "p99 (ms)"],
+        [
+            [r["operation"],
+             f"{r['total_time_s_mean']} ± {r['total_time_s_std']}",
+             f"{r['throughput_ops_s_mean']} ± {r['throughput_ops_s_std']}",
+             f"{r['avg_latency_ms_mean']} ± {r['avg_latency_ms_std']}",
+             f"{r['p95_latency_ms_mean']} ± {r['p95_latency_ms_std']}",
+             f"{r['p99_latency_ms_mean']} ± {r['p99_latency_ms_std']}"]
+            for r in fs_rows
+        ],
+    )
+    add_p(
+        doc,
+        f"Firebase Firestore (emulator) reached a bulk-insert throughput of {num(fs['bulk_insert']['throughput_ops_s_mean'])} ± "
+        f"{num(fs['bulk_insert']['throughput_ops_s_std'])} documents/s, a read-by-key latency of "
+        f"{num(fs['read_by_key']['avg_latency_ms_mean'])} ± {num(fs['read_by_key']['avg_latency_ms_std'])} ms, a filtered/aggregation "
+        f"query latency of {num(fs['query_filter_agg']['avg_latency_ms_mean'])} ± {num(fs['query_filter_agg']['avg_latency_ms_std'])} ms, "
+        f"and an update latency of {num(fs['update']['avg_latency_ms_mean'])} ± {num(fs['update']['avg_latency_ms_std'])} ms. "
+        f"The estimated document storage was {num(fs_storage[-1]['estimated_doc_storage_mb'])} MB for 100,000 documents, and "
+        f"container memory reached {fs_storage[-1]['container_mem_usage']} after the third run."
+    )
+    add_figure(doc, results_dir / "firestore_benchmark_chart.png",
+               "Fig. 2. Firebase Firestore (emulator) throughput and latency (Mean ± SD across 3 runs, log scale)")
+    add_figure(doc, results_dir / "comparison_benchmark_chart.png",
+               "Fig. 3. RavenDB versus Firebase Firestore (Mean ± SD across 3 runs, log scale)", width_in=6.0)
 
     # 5. Discussion
     doc.add_heading("5. Discussion", level=1)
@@ -285,8 +358,9 @@ def main() -> None:
     add_p(
         doc,
         "The authors thank the Faculty of Informatics and Electrical Engineering (FITE), Institut Teknologi Del, for supporting the "
-        "12S3102 Advanced Database course project. Generative AI tools (Antigravity / Gemini) were used to assist in understanding "
-        "database architecture concepts, debugging Python benchmark and plotting scripts, and structuring the manuscript outline. "
+        "12S3102 Advanced Database course project. Generative AI tools (Antigravity / Gemini and Anthropic's Claude) were used to assist in understanding "
+        "database architecture concepts, configuring the Firestore Emulator in Docker, writing and debugging Python benchmark and "
+        "plotting scripts, and structuring the manuscript outline. "
         "All benchmark experiments were executed directly by the authors, and all reported metrics and literature citations were "
         "independently verified."
     )
@@ -297,17 +371,22 @@ def main() -> None:
     doc.add_heading("Author Contribution", level=1)
     add_p(
         doc,
-        "The authors confirm contribution to the paper as follows: study conception and design: Josua Sianturi, Swasti Silaban; "
-        "data collection and RavenDB benchmarking: Josua Sianturi; Firebase Firestore benchmarking: Swasti Silaban; "
-        "analysis and interpretation of results: Josua Sianturi, Swasti Silaban; draft manuscript preparation: Josua Sianturi, Swasti Silaban. "
+        "The authors confirm contribution to the paper as follows: study conception and design: Josua Sianturi, Swasti Maristella Sihombing; "
+        "data collection and RavenDB benchmarking: Josua Sianturi; Firebase Firestore benchmarking: Swasti Maristella Sihombing; "
+        "analysis and interpretation of results: Josua Sianturi, Swasti Maristella Sihombing; draft manuscript preparation: Josua Sianturi, Swasti Maristella Sihombing. "
         "All authors reviewed the results and approved the final version of the manuscript."
     )
 
     # References
     doc.add_heading("References", level=1)
+    firestore_refs = [[('Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. ', False), ('Algorithms, 16', True), ('(2), 78. https://doi.org/10.3390/a16020078', False)], [('da Silva, L. F., & Lima, J. V. F. (2023). An evaluation of relational and NoSQL distributed databases on a low-power cluster. ', False), ('The Journal of Supercomputing, 79', True), ('(12), 13402–13420. https://doi.org/10.1007/s11227-023-05166-7', False)], [('Google. (2026a). ', False), ('Cloud Firestore data model', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/data-model', False)], [('Google. (2026b). ', False), ('Transaction serializability and isolation', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/transaction-data-contention', False)], [('Google. (2026c). ', False), ('Search with vector embeddings', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/vector-search', False)], [('Győrödi, C. A., Dumşe-Burescu, D. V., Zmaranda, D. R., & Győrödi, R. Ş. (2022). A comparative study of MongoDB and document-based MySQL for big data application data management. ', False), ('Big Data and Cognitive Computing, 6', True), ('(2), 49. https://doi.org/10.3390/bdcc6020049', False)], [('Inupakutika, D., Rodriguez, G., Akopian, D., Lama, P., Chalela, P., & Ramirez, A. G. (2022). On the performance of cloud-based mHealth applications: A methodology on measuring service response time and a case study. ', False), ('IEEE Access, 10', True), (', 53208–53224. https://doi.org/10.1109/ACCESS.2022.3174855', False)], [('Kesavan, R., Gay, D., Thevessen, D., Shah, J., & Mohan, C. (2023). Firestore: The NoSQL serverless database for the application developer. In ', False), ('2023 IEEE 39th International Conference on Data Engineering (ICDE)', True), (' (pp. 3367–3379). IEEE. https://research.google/pubs/firestore-the-nosql-serverless-database-for-the-application-developer/', False)], [('Kim, S., Hoang, Y., Yu, T. T., & Kanwar, Y. S. (2023). GeoYCSB: A benchmark framework for the performance and scalability evaluation of geospatial NoSQL databases. ', False), ('Big Data Research, 31', True), (', 100368. https://doi.org/10.1016/j.bdr.2023.100368', False)], [('Kot, S., & Smołka, J. (2023). A performance analysis of a cloud database on mobile devices. ', False), ('Journal of Computer Sciences Institute, 29', True), (', 360–365. https://doi.org/10.35784/jcsi.3798', False)], [('Pan, J. J., Wang, J., & Li, G. (2024). Survey of vector database management systems. ', False), ('The VLDB Journal, 33', True), (', 1591–1615. https://doi.org/10.1007/s00778-024-00864-x', False)], [('Peng, B., Zhu, Y., Liu, Y., Bo, X., Shi, H., Hong, C., Zhang, Y., & Tang, S. (2026). Graph retrieval-augmented generation: A survey. ', False), ('ACM Transactions on Information Systems, 44', True), ('(2), 1–52. https://doi.org/10.1145/3777378', False)], [('Semma, A. B., Ali, M., Saerozi, M., Mansur, M., & Kusrini, K. (2023). Cloud computing: Google Firebase Firestore optimization analysis. ', False), ('Indonesian Journal of Electrical Engineering and Computer Science, 29', True), ('(3), 1719–1728. https://doi.org/10.11591/ijeecs.v29.i3.pp1719-1728', False)], [('Shafiei, H., Khonsari, A., & Mousavi, P. (2022). Serverless computing: A survey of opportunities, challenges, and applications. ', False), ('ACM Computing Surveys, 54', True), ('(11s), 1–32. https://doi.org/10.1145/3510611', False)]]
+    for ref in firestore_refs:
+        add_reference(doc, ref)
     add_placeholder(
         doc,
-        "[Add >20 APA 7th edition references managed via Zotero/Mendeley (>=80% peer-reviewed journal articles from 2021–2026, with DOI/URL).]"
+        "[Josua: add the RavenDB references and sort all entries alphabetically. Total must exceed 20 with >=80% journal "
+        "articles from 2021–2026. Firestore currently contributes 10 journal articles and 4 non-journal sources, so RavenDB "
+        "needs at least 7 more journal articles (e.g., 17 journals + 4 others = 21 references, 81%).]"
     )
 
     out_path = root_dir / "BDL_Kelompok5_PaperJICSA.docx"

@@ -137,6 +137,17 @@ def add_styled_table(
     doc.add_paragraph()
 
 
+def add_reference(doc: Document, parts: list[tuple[str, bool]]) -> None:
+    """Satu entri daftar pustaka APA: parts = [(teks, miring?)], indentasi gantung 1,27 cm."""
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.left_indent = Cm(1.27)
+    p.paragraph_format.first_line_indent = Cm(-1.27)
+    for text, italic in parts:
+        run = p.add_run(text)
+        run.italic = italic
+
+
 def read_csv_rows(path: Path) -> list[dict[str, str]]:
     """Read CSV into a list of dicts."""
     with path.open("r", encoding="utf-8") as f:
@@ -305,20 +316,49 @@ def main() -> None:
         doc,
         "[BAGIAN SWASTI MARISTELLA SIHOMBING (12S24030): Silakan lengkapi profil Firebase Firestore untuk Dimensi 1–7 di bawah ini.]"
     )
-    for idx, label in enumerate(
-        [
-            "Tujuan dan Latar Belakang",
-            "Model Data",
-            "Struktur Penyimpanan dan Arsitektur",
-            "Bahasa Query dan API",
-            "Konsistensi dan Transaksi",
-            "Skalabilitas dan Ketersediaan",
-            "Ekosistem dan Operasional",
-        ],
-        start=1,
-    ):
+    firestore_notes = [
+        ("Tujuan dan Latar Belakang",
+         "Poin: basis data dokumen NoSQL serverless milik Google dengan notifikasi real-time, ditujukan untuk aplikasi "
+         "web/mobile yang butuh deploy cepat, skala otomatis saat lonjakan beban, dan biaya pay-as-you-go; sejarah: "
+         "Datastore (2008, App Engine) → Google mengakuisisi Firebase (2014) → Firestore diluncurkan (2019) sebagai "
+         "penerus. Sumber: Kesavan et al. (2023); Shafiei et al. (2022) untuk konsep serverless."),
+        ("Model Data",
+         "Poin: data disimpan sebagai dokumen berisi pasangan field-nilai yang dikelompokkan dalam koleksi; dokumen "
+         "dapat memiliki subkoleksi; schemaless (dokumen dalam satu koleksi boleh berbeda field); tipe data: string, "
+         "number, boolean, timestamp, geopoint, bytes, array, map, dan vektor; batas 1 MiB per dokumen; dioptimalkan "
+         "untuk banyak dokumen kecil. Sumber: Google (2026a; 2026d)."),
+        ("Struktur Penyimpanan dan Arsitektur",
+         "Poin: berjalan di atas Google Spanner; setiap dokumen disimpan sebagai satu baris tabel Entities dan setiap "
+         "entri indeks sebagai baris tabel IndexEntries; Spanner membagi data ke tablet secara otomatis berdasarkan "
+         "beban; arsitektur multi-tenant (banyak database berbagi komponen dengan penjadwalan fair-share); Firestore "
+         "membangun indeks dan query engine sendiri; replikasi antar-zona (regional) atau antar-region (multi-region). "
+         "Sumber: Kesavan et al. (2023); Google (2026g)."),
+        ("Bahasa Query dan API",
+         "Poin: tidak memakai bahasa query teks; query dibangun lewat SDK resmi (Python, Node.js, Java, Go, web, "
+         "Android, iOS) atau REST/gRPC; mendukung filter, pengurutan, limit, agregasi count/sum/avg, dan listener "
+         "real-time; tidak ada JOIN maupun GROUP BY; indeks otomatis per field (ascending & descending) dan indeks "
+         "komposit manual; performa query bergantung pada ukuran hasil, bukan jumlah dokumen. Sumber: Google (2026b); "
+         "Kesavan et al. (2023)."),
+        ("Konsistensi dan Transaksi",
+         "Poin: query point-in-time bersifat strongly consistent (atau membaca timestamp terbaru); transaksi ACID "
+         "dengan isolasi serializable berdasarkan waktu commit; kontrol konkurensi pesimistis (library server) atau "
+         "optimistis (SDK mobile/web); batched write atomik; posisi CAP cenderung CP karena konsistensi kuat dari "
+         "Spanner. Sumber: Google (2026c); Kesavan et al. (2023)."),
+        ("Skalabilitas dan Ketersediaan",
+         "Poin: skala horizontal otomatis tanpa provisioning (serverless), diklaim hingga jutaan query per detik dan "
+         "petabyte data; replikasi multi-zona/multi-region dengan SLA 99,99% (regional) dan 99,999% (multi-region); "
+         "pemulihan data melalui backup dan point-in-time recovery. Sumber: Kesavan et al. (2023); Google (2026g)."),
+        ("Ekosistem dan Operasional",
+         "Poin: layanan proprietary terkelola Google Cloud/Firebase (tidak dapat di-self-host; untuk pengembangan "
+         "tersedia Firebase Emulator); biaya per operasi baca/tulis/hapus dan penyimpanan dengan kuota gratis harian "
+         "(50.000 baca, 20.000 tulis, 1 GiB); integrasi AI: vector search KNN (find_nearest) dan LangChain "
+         "(FirestoreVectorStore, FirestoreChatMessageHistory); pustaka resmi Python google-cloud-firestore. "
+         "Studi empiris di aplikasi mobile: Kot & Smołka (2023), Semma et al. (2023), Inupakutika et al. (2022). "
+         "Sumber: Google (2026d; 2026e; 2026f)."),
+    ]
+    for idx, (label, note) in enumerate(firestore_notes, start=1):
         doc.add_heading(f"2.2.{idx} {label}", level=3)
-        add_placeholder(doc, f"[Tuliskan penjelasan dimensi {label} untuk Firebase Firestore beserta sitasi APA.]")
+        add_placeholder(doc, f"[DITULIS SWASTI dengan kata-kata sendiri. {note}]")
 
     # BAB 3
     doc.add_heading("3. Tabel Perbandingan Kedua Basis Data (8 Dimensi)", level=1)
@@ -326,13 +366,13 @@ def main() -> None:
         doc,
         ["No", "Dimensi", "RavenDB", "Firebase Firestore"],
         [
-            ["1", "Tujuan & Latar Belakang", "Hibernating Rhinos (2010), berbasis .NET; mengatasi ORM mismatch dengan ACID penuh.", "[Diisi Swasti]"],
-            ["2", "Model Data", "Dokumen JSON (schema-flexible) + Attachments, Time Series, Counters, Revisions.", "[Diisi Swasti]"],
-            ["3", "Struktur Penyimpanan & Arsitektur", "Voron (memory-mapped B+Tree, CoW, WAL), Corax/Lucene, multi-master Raft, sharding.", "[Diisi Swasti]"],
-            ["4", "Bahasa Query & API", "RQL (mirip SQL), Auto-Indexing, Map-Reduce, REST API & SDK.", "[Diisi Swasti]"],
-            ["5", "Konsistensi & Transaksi", "ACID penuh pada dokumen/cluster; eventual consistency pada indeks (tunable).", "[Diisi Swasti]"],
-            ["6", "Skalabilitas & Ketersediaan", "Vertical & horizontal scaling (sharding, Raft failover, incremental backup).", "[Diisi Swasti]"],
-            ["7", "Ekosistem & Operasional", "Community (AGPLv3, gratis di Docker), RavenDB Cloud, Vector Search (v7+).", "[Diisi Swasti]"],
+            ["1", "Tujuan & Latar Belakang", "Hibernating Rhinos (2010), berbasis .NET; mengatasi ORM mismatch dengan ACID penuh.", "Google (penerus Datastore; Firebase diakuisisi 2014, Firestore 2019); NoSQL serverless untuk aplikasi web/mobile real-time."],
+            ["2", "Model Data", "Dokumen JSON (schema-flexible) + Attachments, Time Series, Counters, Revisions.", "Dokumen dalam koleksi/subkoleksi, schemaless; tipe termasuk map, array, geopoint, vektor; maks. 1 MiB/dokumen."],
+            ["3", "Struktur Penyimpanan & Arsitektur", "Voron (memory-mapped B+Tree, CoW, WAL), Corax/Lucene, multi-master Raft, sharding.", "Di atas Google Spanner (dokumen & entri indeks = baris tabel, split tablet otomatis); multi-tenant; replikasi zona/region."],
+            ["4", "Bahasa Query & API", "RQL (mirip SQL), Auto-Indexing, Map-Reduce, REST API & SDK.", "Query via SDK/REST/gRPC; filter, order, limit, count/sum/avg, listener real-time; tanpa JOIN/GROUP BY; indeks otomatis + komposit."],
+            ["5", "Konsistensi & Transaksi", "ACID penuh pada dokumen/cluster; eventual consistency pada indeks (tunable).", "Konsistensi kuat (cenderung CP); transaksi ACID serializable; batched write atomik."],
+            ["6", "Skalabilitas & Ketersediaan", "Vertical & horizontal scaling (sharding, Raft failover, incremental backup).", "Skala horizontal otomatis (serverless); SLA 99,99% regional / 99,999% multi-region; backup & PITR."],
+            ["7", "Ekosistem & Operasional", "Community (AGPLv3, gratis di Docker), RavenDB Cloud, Vector Search (v7+).", "Proprietary terkelola (Google Cloud); pay-as-you-go + kuota gratis; emulator lokal; vector search KNN & LangChain."],
             ["8", "Performansi (Eksperimen 100k)", "Bulk: 16.908 ops/s; Read key: 2,44 ms; Query: 17,26 ms; Update: 6,11 ms; Disk: 400,12 MB.",
              f"Bulk: {fmt_id(fs['bulk_insert']['throughput_ops_s_mean'], 0)} ops/s; Read key: {fmt_id(fs['read_by_key']['avg_latency_ms_mean'])} ms; "
              f"Query: {fmt_id(fs['query_filter_agg']['avg_latency_ms_mean'])} ms (emulator); Update: {fmt_id(fs['update']['avg_latency_ms_mean'])} ms; "
@@ -555,13 +595,18 @@ def main() -> None:
         doc,
         ["Kebutuhan AI", "Analisis Kecocokan RavenDB", "Analisis Kecocokan Firebase Firestore"],
         [
-            ["1. Penyimpanan data latih & metadata", "Sangat cocok: JSON fleksibel + Attachments biner + Revisions untuk versi dataset.", "[Diisi Swasti / Bersama]"],
-            ["2. Vector search dan RAG", "Cocok pada v7.0+ (mendukung indeks vektor HNSW native), meski vector DB khusus tetap unggul di skala masif.", "[Diisi Swasti / Bersama]"],
-            ["3. Feature store & inferensi real-time", "Cukup cocok: read by key ~2,44 ms + aggressive client caching, namun di bawah in-memory Redis.", "[Diisi Swasti / Bersama]"],
-            ["4. Knowledge graph", "Cukup cocok untuk relasi ringan via fitur include() dalam 1 round-trip tanpa JOIN.", "[Diisi Swasti / Bersama]"],
-            ["5. Logging, monitoring, & memori agen", "Sangat cocok: memiliki tipe Time Series bawaan dan Document Expiration (TTL).", "[Diisi Swasti / Bersama]"],
+            ["1. Penyimpanan data latih & metadata", "Sangat cocok: JSON fleksibel + Attachments biner + Revisions untuk versi dataset.", "Cocok untuk label & metadata dataset (dokumen fleksibel); data mentah besar perlu disimpan di object storage karena batas 1 MiB/dokumen."],
+            ["2. Vector search dan RAG", "Cocok pada v7.0+ (mendukung indeks vektor HNSW native), meski vector DB khusus tetap unggul di skala masif.", "Cukup cocok: KNN find_nearest dengan indeks vektor + LangChain FirestoreVectorStore; untuk skala besar vector DB khusus lebih unggul (tidak diuji di emulator)."],
+            ["3. Feature store & inferensi real-time", "Cukup cocok: read by key ~2,44 ms + aggressive client caching, namun di bawah in-memory Redis.", "Cukup cocok: read by key ~4,01 ms di emulator; di produksi ditambah latensi jaringan dan biaya per baca."],
+            ["4. Knowledge graph", "Cukup cocok untuk relasi ringan via fitur include() dalam 1 round-trip tanpa JOIN.", "Kurang cocok: tanpa JOIN/traversal graf; relasi hanya lewat referensi/subkoleksi dengan banyak query."],
+            ["5. Logging, monitoring, & memori agen", "Sangat cocok: memiliki tipe Time Series bawaan dan Document Expiration (TTL).", "Sangat cocok untuk riwayat chat & memori agen (FirestoreChatMessageHistory, listener real-time); log volume besar perlu memperhitungkan biaya per tulis."],
         ],
         col_widths_cm=[3.5, 6.2, 6.1],
+    )
+    add_body(
+        doc,
+        "Sumber kolom Firebase Firestore: Google (2026a; 2026d; 2026e; 2026f), Kesavan et al. (2023), dan hasil "
+        "eksperimen pada Bagian 4.6. [Dibahas ulang bersama Josua sebelum final.]"
     )
 
     doc.add_heading("5.2 Studi Kasus: Chatbot Layanan Akademik IT Del Berbasis RAG", level=2)
@@ -597,9 +642,13 @@ def main() -> None:
 
     # DAFTAR PUSTAKA & LAMPIRAN
     doc.add_heading("Daftar Pustaka", level=1)
+    firestore_refs = [[('Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. ', False), ('Algorithms, 16', True), ('(2), 78. https://doi.org/10.3390/a16020078', False)], [('da Silva, L. F., & Lima, J. V. F. (2023). An evaluation of relational and NoSQL distributed databases on a low-power cluster. ', False), ('The Journal of Supercomputing, 79', True), ('(12), 13402–13420. https://doi.org/10.1007/s11227-023-05166-7', False)], [('Google. (2026a). ', False), ('Cloud Firestore data model', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/data-model', False)], [('Google. (2026b). ', False), ('Index overview', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/query-data/index-overview', False)], [('Google. (2026c). ', False), ('Transaction serializability and isolation', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/transaction-data-contention', False)], [('Google. (2026d). ', False), ('Usage and limits', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/quotas', False)], [('Google. (2026e). ', False), ('Search with vector embeddings', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/vector-search', False)], [('Google. (2026f). ', False), ('Build LLM-powered applications using LangChain', True), ('. Google Cloud Documentation. https://docs.cloud.google.com/firestore/native/docs/langchain', False)], [('Google. (2026g). ', False), ('Firestore service level agreement (SLA)', True), ('. Google Cloud. https://cloud.google.com/firestore/sla', False)], [('Győrödi, C. A., Dumşe-Burescu, D. V., Zmaranda, D. R., & Győrödi, R. Ş. (2022). A comparative study of MongoDB and document-based MySQL for big data application data management. ', False), ('Big Data and Cognitive Computing, 6', True), ('(2), 49. https://doi.org/10.3390/bdcc6020049', False)], [('Inupakutika, D., Rodriguez, G., Akopian, D., Lama, P., Chalela, P., & Ramirez, A. G. (2022). On the performance of cloud-based mHealth applications: A methodology on measuring service response time and a case study. ', False), ('IEEE Access, 10', True), (', 53208–53224. https://doi.org/10.1109/ACCESS.2022.3174855', False)], [('Kesavan, R., Gay, D., Thevessen, D., Shah, J., & Mohan, C. (2023). Firestore: The NoSQL serverless database for the application developer. In ', False), ('2023 IEEE 39th International Conference on Data Engineering (ICDE)', True), (' (pp. 3367–3379). IEEE. https://research.google/pubs/firestore-the-nosql-serverless-database-for-the-application-developer/', False)], [('Kim, S., Hoang, Y., Yu, T. T., & Kanwar, Y. S. (2023). GeoYCSB: A benchmark framework for the performance and scalability evaluation of geospatial NoSQL databases. ', False), ('Big Data Research, 31', True), (', 100368. https://doi.org/10.1016/j.bdr.2023.100368', False)], [('Kot, S., & Smołka, J. (2023). A performance analysis of a cloud database on mobile devices. ', False), ('Journal of Computer Sciences Institute, 29', True), (', 360–365. https://doi.org/10.35784/jcsi.3798', False)], [('Pan, J. J., Wang, J., & Li, G. (2024). Survey of vector database management systems. ', False), ('The VLDB Journal, 33', True), (', 1591–1615. https://doi.org/10.1007/s00778-024-00864-x', False)], [('Peng, B., Zhu, Y., Liu, Y., Bo, X., Shi, H., Hong, C., Zhang, Y., & Tang, S. (2026). Graph retrieval-augmented generation: A survey. ', False), ('ACM Transactions on Information Systems, 44', True), ('(2), 1–52. https://doi.org/10.1145/3777378', False)], [('Semma, A. B., Ali, M., Saerozi, M., Mansur, M., & Kusrini, K. (2023). Cloud computing: Google Firebase Firestore optimization analysis. ', False), ('Indonesian Journal of Electrical Engineering and Computer Science, 29', True), ('(3), 1719–1728. https://doi.org/10.11591/ijeecs.v29.i3.pp1719-1728', False)], [('Shafiei, H., Khonsari, A., & Mousavi, P. (2022). Serverless computing: A survey of opportunities, challenges, and applications. ', False), ('ACM Computing Surveys, 54', True), ('(11s), 1–32. https://doi.org/10.1145/3510611', False)]]
+    for ref in firestore_refs:
+        add_reference(doc, ref)
     add_placeholder(
         doc,
-        "[Tambahkan daftar pustaka gaya APA yang dikelola dengan Mendeley/Zotero — pastikan setiap sitasi dalam teks cocok dengan daftar ini.]"
+        "[Josua: tambahkan referensi RavenDB, lalu urutkan seluruh entri secara alfabetis. Kelola semuanya di "
+        "Mendeley/Zotero dan pastikan setiap sitasi dalam teks ada di daftar ini.]"
     )
 
     doc.add_heading("Lampiran: Tautan Repositori GitHub", level=1)
