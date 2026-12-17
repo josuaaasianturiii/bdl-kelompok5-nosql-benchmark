@@ -18,5 +18,22 @@ services:
           memory: 4G
     restart: unless-stopped
 
+  firestore:
+    build: ./docker/firestore
+    image: bdl-firestore-emulator:14
+    container_name: bdl-firestore
+    ports:
+      - "8085:8085"   # Firestore Emulator
+      - "4000:4000"   # Emulator UI
+      - "4400:4400"
+      - "4500:4500"
+      - "9150:9150"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"   # sama dengan RavenDB
+          memory: 4G    # sama dengan RavenDB
+    restart: unless-stopped
+
 volumes:
   ravendb_data:

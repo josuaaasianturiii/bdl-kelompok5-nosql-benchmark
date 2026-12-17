@@ -4,3 +4,11 @@ __pycache__/
 dataset/*.jsonl
 .DS_Store
 Thumbs.db
+.venv/
+.env
+# Kredensial Firebase / Google Cloud - JANGAN di-commit
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
