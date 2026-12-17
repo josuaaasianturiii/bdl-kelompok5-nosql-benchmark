@@ -170,7 +170,7 @@ def build_cover_page(doc: Document) -> None:
         ["No", "Nama Anggota", "NIM", "Peran / Penanggung Jawab"],
         [
             ["1", "Josua Sianturi", "12S24035", "Penanggung Jawab Utama RavenDB & Benchmark Docker"],
-            ["2", "Swasti Silaban", "12S24029", "Penanggung Jawab Utama Firebase Firestore & Analisis Bersama"],
+            ["2", "Swasti Maristella Sihombing", "12S24030", "Penanggung Jawab Utama Firebase Firestore & Analisis Bersama"],
         ],
         col_widths_cm=[1.2, 4.8, 3.0, 6.8],
     )
@@ -193,6 +193,26 @@ def main() -> None:
     summary_rows = read_csv_rows(root_dir / "results" / "ravendb_summary.csv")
     compose_text = (root_dir / "docker-compose.yml").read_text(encoding="utf-8")
     chart_path = root_dir / "results" / "ravendb_benchmark_chart.png"
+    results_dir = root_dir / "results"
+    fs_raw_rows = read_csv_rows(results_dir / "firestore_raw_runs.csv")
+    fs_summary_rows = read_csv_rows(results_dir / "firestore_summary.csv")
+    fs_storage_rows = read_csv_rows(results_dir / "firestore_storage_stats.csv")
+    fs = {r["operation"]: r for r in fs_summary_rows}
+
+    def fmt_id(value: str, digits: int = 2) -> str:
+        """Format angka gaya Indonesia: 1904.277 -> 1.904,28."""
+        teks = f"{float(value):,.{digits}f}"
+        return teks.replace(",", "_").replace(".", ",").replace("_", ".")
+
+    def add_figure(path: Path, caption: str, width_in: float = 5.8) -> None:
+        """Sisipkan gambar dari folder results/ beserta keterangannya (gagal jelas bila file hilang)."""
+        if not path.exists():
+            raise FileNotFoundError(f"Gambar tidak ditemukan: {path}")
+        p_fig = doc.add_paragraph()
+        p_fig.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_fig.add_run().add_picture(str(path), width=Inches(width_in))
+        p_cap = doc.add_paragraph(caption)
+        p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     doc = Document()
     configure_document(doc)
@@ -283,7 +303,7 @@ def main() -> None:
     doc.add_heading("2.2 Firebase Firestore", level=2)
     add_placeholder(
         doc,
-        "[BAGIAN SWASTI SILABAN (12S24029): Silakan lengkapi profil Firebase Firestore untuk Dimensi 1–7 di bawah ini.]"
+        "[BAGIAN SWASTI MARISTELLA SIHOMBING (12S24030): Silakan lengkapi profil Firebase Firestore untuk Dimensi 1–7 di bawah ini.]"
     )
     for idx, label in enumerate(
         [
@@ -313,7 +333,10 @@ def main() -> None:
             ["5", "Konsistensi & Transaksi", "ACID penuh pada dokumen/cluster; eventual consistency pada indeks (tunable).", "[Diisi Swasti]"],
             ["6", "Skalabilitas & Ketersediaan", "Vertical & horizontal scaling (sharding, Raft failover, incremental backup).", "[Diisi Swasti]"],
             ["7", "Ekosistem & Operasional", "Community (AGPLv3, gratis di Docker), RavenDB Cloud, Vector Search (v7+).", "[Diisi Swasti]"],
-            ["8", "Performansi (Eksperimen 100k)", "Bulk: 16.908 ops/s; Read key: 2,44 ms; Query: 17,26 ms; Update: 6,11 ms; Disk: 400,12 MB.", "[Diisi Swasti]"],
+            ["8", "Performansi (Eksperimen 100k)", "Bulk: 16.908 ops/s; Read key: 2,44 ms; Query: 17,26 ms; Update: 6,11 ms; Disk: 400,12 MB.",
+             f"Bulk: {fmt_id(fs['bulk_insert']['throughput_ops_s_mean'], 0)} ops/s; Read key: {fmt_id(fs['read_by_key']['avg_latency_ms_mean'])} ms; "
+             f"Query: {fmt_id(fs['query_filter_agg']['avg_latency_ms_mean'])} ms (emulator); Update: {fmt_id(fs['update']['avg_latency_ms_mean'])} ms; "
+             f"Storage (estimasi): {fmt_id(fs_storage_rows[-1]['estimated_doc_storage_mb'])} MB."],
         ],
         col_widths_cm=[1.0, 3.6, 5.6, 5.6],
     )
@@ -325,18 +348,35 @@ def main() -> None:
         doc,
         ["Komponen", "Lingkungan Uji RavenDB (Josua)", "Lingkungan Uji Firebase Firestore (Swasti)"],
         [
-            ["Sistem Operasi", "Microsoft Windows 11 Home Single Language (64-bit)", "[Diisi Swasti]"],
-            ["Prosesor (CPU)", "AMD Ryzen 5 7535HS (6 cores, 12 threads)", "[Diisi Swasti]"],
-            ["Memori (RAM)", "8 GB (7.21 GB usable); limit container 4 GB", "[Diisi Swasti]"],
-            ["Versi DB / Mode", "Docker ravendb/ravendb:latest (v7.2.11 AGPL, 2 Cores, limit VM 1.916 GiB)", "[Diisi Swasti]"],
-            ["Bahasa / Alat Uji", "Python 3.14.7 (requests.Session, numpy, pandas)", "[Diisi Swasti]"],
+            ["Sistem Operasi", "Microsoft Windows 11 Home Single Language (64-bit)", "Microsoft Windows 11 (64-bit), Lenovo IdeaPad Flex 5 14IAU7"],
+            ["Prosesor (CPU)", "AMD Ryzen 5 7535HS (6 cores, 12 threads)", "Intel Core i3-1215U generasi ke-12 (6 cores, 8 threads, 1,20 GHz)"],
+            ["Memori (RAM)", "8 GB (7.21 GB usable); limit container 4 GB", "8 GB (7,57 GB usable); limit container 4 GB, efektif 3,611 GiB (batas VM WSL2)"],
+            ["Versi DB / Mode", "Docker ravendb/ravendb:latest (v7.2.11 AGPL, 2 Cores, limit VM 1.916 GiB)", "Docker bdl-firestore-emulator:14 (Firebase CLI 14 + Java 21, Firestore Emulator, 2 Cores)"],
+            ["Bahasa / Alat Uji", "Python 3.14.7 (requests.Session, numpy, pandas)", "Python 3.14.4 (google-cloud-firestore, numpy, pandas)"],
         ],
         col_widths_cm=[3.6, 6.1, 6.1],
     )
+    add_placeholder(
+        doc,
+        "[Catatan keterbatasan: RavenDB dan Firestore diuji pada laptop yang berbeda (CPU dan batas memori VM berbeda). "
+        "Tuliskan dampaknya terhadap perbandingan di bagian Kesimpulan dan Kendala.]"
+    )
 
-    doc.add_heading("4.2 Konfigurasi Instalasi (Docker Compose RavenDB)", level=2)
-    add_body(doc, "Berikut adalah berkas konfigurasi docker-compose.yml yang digunakan untuk menjalankan RavenDB:")
+    doc.add_heading("4.2 Konfigurasi Instalasi (Docker Compose)", level=2)
+    add_body(
+        doc,
+        "Berikut adalah berkas konfigurasi docker-compose.yml yang digunakan untuk menjalankan RavenDB (service "
+        "ravendb) dan Firebase Firestore Emulator (service firestore). Kedua container diberi batas sumber daya "
+        "yang sama, yaitu 2 CPU dan memori 4 GB, dan dijalankan bergantian agar tidak berbagi sumber daya:"
+    )
     add_code_block(doc, compose_text.strip())
+    add_body(
+        doc,
+        "Image Firestore Emulator dibangun dari berkas docker/firestore/Dockerfile berikut, dengan konfigurasi port "
+        "pada docker/firestore/firebase.json (Firestore pada port 8085 dan Emulator UI pada port 4000):"
+    )
+    add_code_block(doc, (root_dir / "docker" / "firestore" / "Dockerfile").read_text(encoding="utf-8").strip())
+    add_code_block(doc, (root_dir / "docker" / "firestore" / "firebase.json").read_text(encoding="utf-8").strip())
 
     doc.add_heading("4.3 Dataset Uji (100.000 Record)", level=2)
     add_body(
@@ -355,6 +395,17 @@ def main() -> None:
         "(1) Bulk Insert 100.000 dokumen (batch 1.000 dokumen/request); (2) Read by Key sebanyak 1.000 "
         "operasi acak; (3) Query Filter dan Agregasi (RQL) sebanyak 200 operasi setelah pemanasan indeks; "
         "serta (4) Update menggunakan perintah PATCH sebanyak 1.000 operasi acak."
+    )
+    add_body(
+        doc,
+        "Pengujian Firebase Firestore dilakukan menggunakan skrip scripts/benchmark_firestore.py terhadap Firestore "
+        "Emulator dengan pustaka resmi google-cloud-firestore. Jumlah operasi, seed acak, dan format keluaran CSV "
+        "dibuat sama dengan skrip RavenDB, dan seluruh dokumen dihapus melalui endpoint emulator sebelum tiap "
+        "putaran. Terdapat tiga penyesuaian karena perbedaan desain Firestore: (1) Bulk Insert memakai WriteBatch "
+        "berukuran 500 dokumen per batch sesuai batas satu batched write Firestore; (2) Firestore tidak memiliki "
+        "GROUP BY, sehingga agregasi jumlah dokumen per kategori dijalankan sebagai 6 query count() dalam satu "
+        "operasi; dan (3) emulator tidak menyediakan statistik disk, sehingga ukuran penyimpanan dihitung dengan "
+        "rumus ukuran dokumen Firestore (tanpa indeks) dan memori diambil dari docker stats."
     )
 
     doc.add_heading("4.5 Hasil Eksperimen RavenDB", level=2)
@@ -410,28 +461,11 @@ def main() -> None:
         "978,35 MB dengan total storage terpakai server sebesar 448,37 MB."
     )
 
-    from PIL import Image as PILImage
-
-    ss_files = [
-        (
-            Path(r"C:\Users\HP\.gemini\antigravity\brain\0acf3076-31dd-497d-a43c-25c33d544970\.user_uploaded\media_1797124941709_e7161078.jpg"),
-            root_dir / "results" / "ss_terminal_docker.png",
-            "Gambar 1. Bukti Eksekusi Benchmark RavenDB (3 Run) dan Hasil docker stats",
-        ),
-        (
-            Path(r"C:\Users\HP\.gemini\antigravity\brain\0acf3076-31dd-497d-a43c-25c33d544970\.user_uploaded\media_1797124998466_3d106cc2.jpg"),
-            root_dir / "results" / "ss_ravendb_studio.png",
-            "Gambar 2. RavenDB Studio Cluster Dashboard v7.2.11 (Penggunaan Memori dan Storage)",
-        ),
-    ]
-    for src_path, png_path, ss_cap in ss_files:
-        if src_path.exists():
-            PILImage.open(src_path).convert("RGB").save(png_path, format="PNG")
-            p_ss = doc.add_paragraph()
-            p_ss.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p_ss.add_run().add_picture(str(png_path), width=Inches(5.8))
-            p_sc = doc.add_paragraph(ss_cap)
-            p_sc.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    # Screenshot diambil langsung dari folder results/ supaya skrip dapat dijalankan di laptop mana pun.
+    add_figure(results_dir / "ss_terminal_docker.png",
+               "Gambar 1. Bukti Eksekusi Benchmark RavenDB (3 Run) dan Hasil docker stats")
+    add_figure(results_dir / "ss_ravendb_studio.png",
+               "Gambar 2. RavenDB Studio Cluster Dashboard v7.2.11 (Penggunaan Memori dan Storage)")
 
     if chart_path.exists():
         p_img = doc.add_paragraph()
@@ -450,9 +484,68 @@ def main() -> None:
     )
 
     doc.add_heading("4.6 Hasil Eksperimen Firebase Firestore", level=2)
+    add_figure(results_dir / "ss_firestore_spesifikasi.png",
+               "Gambar 4. Spesifikasi Laptop Pengujian Firebase Firestore", width_in=5.2)
+    add_figure(results_dir / "ss_firestore_docker.png",
+               "Gambar 5. Container bdl-firestore (Firestore Emulator) Berjalan di Docker Desktop")
+    add_body(doc, "Tabel berikut menyajikan hasil mentah dari 3 kali pengulangan eksperimen pada Firebase Firestore Emulator:")
+    add_styled_table(
+        doc,
+        ["Run", "Operasi", "Ops", "Waktu (s)", "Throughput (ops/s)", "Avg (ms)", "p95 (ms)", "p99 (ms)"],
+        [
+            [r["run"], r["operation"], r["total_ops"], r["total_time_s"], r["throughput_ops_s"],
+             r["avg_latency_ms"], r["p95_latency_ms"], r["p99_latency_ms"]]
+            for r in fs_raw_rows
+        ],
+        col_widths_cm=[1.0, 3.0, 1.6, 1.8, 2.8, 1.8, 1.9, 1.9],
+    )
+    add_body(doc, "Ringkasan statistik (Mean ± Simpangan Baku) dari 3 kali pengujian Firebase Firestore ditunjukkan pada tabel berikut:")
+    add_styled_table(
+        doc,
+        ["Operasi", "Waktu (s)", "Throughput (ops/s)", "Avg Latency (ms)", "p95 (ms)", "p99 (ms)"],
+        [
+            [s["operation"],
+             f"{s['total_time_s_mean']} ± {s['total_time_s_std']}",
+             f"{s['throughput_ops_s_mean']} ± {s['throughput_ops_s_std']}",
+             f"{s['avg_latency_ms_mean']} ± {s['avg_latency_ms_std']}",
+             f"{s['p95_latency_ms_mean']} ± {s['p95_latency_ms_std']}",
+             f"{s['p99_latency_ms_mean']} ± {s['p99_latency_ms_std']}"]
+            for s in fs_summary_rows
+        ],
+        col_widths_cm=[2.8, 2.4, 3.1, 2.7, 2.4, 2.4],
+    )
+    mem = [r["container_mem_usage"] for r in fs_storage_rows]
+    add_body(
+        doc,
+        f"Setiap putaran menyimpan {int(fs_storage_rows[-1]['count_of_documents']):,} dokumen".replace(",", ".")
+        + f" dengan estimasi ukuran dokumen {fmt_id(fs_storage_rows[-1]['estimated_doc_storage_mb'])} MB "
+        "(dihitung dengan rumus ukuran dokumen Firestore, tanpa ukuran indeks, sehingga tidak setara langsung dengan "
+        "SizeOnDisk RavenDB). Penggunaan memori container setelah tiap putaran tercatat "
+        + "; ".join(f"Run {i}: {m}" for i, m in enumerate(mem, start=1))
+        + ". Pemantauan melalui 'docker stats --no-stream bdl-firestore' setelah pengujian mencatat 1,296 GiB dari "
+        "batas 3,611 GiB (35,88%)."
+    )
+    add_figure(results_dir / "ss_firestore_terminal.png",
+               "Gambar 6. Bukti Eksekusi Benchmark Firebase Firestore (3 Run) dan Ringkasan Mean ± SD")
+    add_figure(results_dir / "ss_firestore_docker_stats.png",
+               "Gambar 7. Penggunaan Memori Container bdl-firestore (docker stats)")
+    add_figure(results_dir / "ss_firestore_emulator_ui.png",
+               "Gambar 8. Koleksi AiDocs pada Firebase Emulator Suite (Contoh Dokumen doc_000000)")
+    add_figure(results_dir / "firestore_benchmark_chart.png",
+               "Gambar 9. Grafik Throughput dan Latensi Benchmark Firebase Firestore (Mean ± SD, 3 Run, Skala Log)",
+               width_in=6.0)
+    add_figure(results_dir / "comparison_benchmark_chart.png",
+               "Gambar 10. Perbandingan RavenDB dan Firebase Firestore (Mean ± SD, 3 Run, Skala Log)",
+               width_in=6.3)
     add_placeholder(
         doc,
-        "[BAGIAN SWASTI SILABAN (12S24029): Tempelkan konfigurasi emulator/cloud, hasil mentah 3 run, tabel Mean ± SD, grafik, dan screenshot Firebase Firestore di sini.]"
+        "[DITULIS SWASTI dengan kata-kata sendiri: analisis hasil Firestore. Poin yang perlu dibahas: "
+        "(1) query_filter_agg sangat lambat (± 4,3 detik) karena emulator tidak mencerminkan indeks Firestore asli; "
+        "bandingkan dengan dokumentasi/literatur bahwa performa query Firestore bergantung pada ukuran hasil, bukan "
+        "ukuran koleksi; (2) bulk insert naik bertahap 1.771 → 1.827 → 2.115 dok/s (efek warm-up kecil dibanding RavenDB); "
+        "(3) read_by_key dan update stabil di kisaran 3–5 ms; (4) memori emulator 1,3 GiB lebih besar dari RavenDB "
+        "karena data emulator disimpan di memori (JVM); (5) keterbatasan: emulator lokal tanpa latensi jaringan dan "
+        "laptop pengujian berbeda.]"
     )
 
     # BAB 5
@@ -487,11 +580,15 @@ def main() -> None:
     # BAB 7
     doc.add_heading("7. Kontribusi Anggota dan Pernyataan Penggunaan AI Generatif", level=1)
     add_body(doc, "Josua Sianturi (12S24035): Melakukan kajian literatur RavenDB (Dimensi 1–7), menyiapkan lingkungan Docker, membuat generator dataset 100.000 record dan skrip benchmark RavenDB, serta mengolah hasil eksperimen.", bold_prefix="Kontribusi Anggota 1 — ")
-    add_body(doc, "Swasti Silaban (12S24029): [Lengkapi kontribusi spesifik untuk bagian Firebase Firestore, studi kasus, dan penyusunan akhir laporan/paper].", bold_prefix="Kontribusi Anggota 2 — ")
+    add_body(doc, "Swasti Maristella Sihombing (12S24030): Menyiapkan Firebase Firestore Emulator di Docker, membuat skrip "
+             "benchmark Firestore dan grafik perbandingan, menjalankan eksperimen Firestore (100.000 dokumen, 3 run) "
+             "beserta dokumentasinya, serta [lengkapi: kajian literatur Firestore (Dimensi 1–7), studi kasus, dan "
+             "penyusunan akhir laporan/paper].", bold_prefix="Kontribusi Anggota 2 — ")
     add_body(
         doc,
-        "Kelompok ini menggunakan bantuan AI generatif (Antigravity / Gemini) untuk membantu memahami konsep "
-        "arsitektur RavenDB, menyusun dan melakukan debugging skrip Python benchmark serta visualisasi grafik, "
+        "Kelompok ini menggunakan bantuan AI generatif (Antigravity / Gemini dan Claude dari Anthropic) untuk "
+        "membantu memahami konsep arsitektur RavenDB dan Firebase Firestore, menyiapkan konfigurasi Firestore "
+        "Emulator di Docker, menyusun dan melakukan debugging skrip Python benchmark serta visualisasi grafik, "
         "dan merapikan struktur kerangka dokumen. Seluruh hasil eksperimen benchmark dijalankan secara nyata "
         "di lingkungan Docker lokal, seluruh angka pada tabel diverifikasi langsung dari keluaran CSV dan log "
         "terminal, serta narasi akhir disunting dan diperiksa kebenarannya oleh anggota kelompok.",
@@ -506,7 +603,8 @@ def main() -> None:
     )
 
     doc.add_heading("Lampiran: Tautan Repositori GitHub", level=1)
-    add_placeholder(doc, "Tautan Repositori GitHub Kelompok 5: [Tempelkan URL GitHub repositori kalian di sini]")
+    add_body(doc, "https://github.com/josuaaasianturiii/bdl-kelompok5-nosql-benchmark",
+             bold_prefix="Tautan Repositori GitHub Kelompok 5: ")
 
     out_path = root_dir / "BDL_Kelompok5_Laporan.docx"
     doc.save(out_path)
