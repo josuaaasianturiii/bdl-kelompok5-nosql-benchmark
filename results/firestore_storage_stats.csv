@@ -1,0 +1,4 @@
+run,count_of_documents,estimated_doc_storage_mb,container_mem_usage
+1,100000,65.77,1.289GiB / 3.611GiB
+2,100000,65.77,1.295GiB / 3.611GiB
+3,100000,65.77,1.296GiB / 3.611GiB

@@ -1,0 +1,5 @@
+operation,runs,total_time_s_mean,total_time_s_std,throughput_ops_s_mean,throughput_ops_s_std,avg_latency_ms_mean,avg_latency_ms_std,p95_latency_ms_mean,p95_latency_ms_std,p99_latency_ms_mean,p99_latency_ms_std
+bulk_insert,3,52.828,4.877,1904.277,184.453,263.945,24.461,473.15,56.921,1169.933,583.976
+read_by_key,3,4.014,1.226,263.147,68.927,4.008,1.229,5.011,1.72,34.116,10.116
+query_filter_agg,3,862.584,193.057,0.24,0.05,4312.665,964.979,11102.912,2246.387,18343.405,4266.155
+update,3,3.878,0.236,258.523,15.576,3.825,0.308,5.964,0.639,13.831,8.637
