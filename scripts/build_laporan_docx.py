@@ -260,51 +260,59 @@ def main() -> None:
         (
             "2.1.1 Tujuan dan Latar Belakang",
             "RavenDB merupakan basis data NoSQL berorientasi dokumen yang dikembangkan oleh Hibernating "
-            "Rhinos (dipimpin Oren Eini) dan dirilis pada tahun 2010. Basis data ini dibangun di atas platform "
-            ".NET untuk mengatasi masalah object-relational impedance mismatch serta menyediakan pengalaman "
-            "pengembangan yang bebas skema kaku namun tetap menjamin transaksi ACID.",
+            "Rhinos (dipimpin Oren Eini) dan dirilis pada tahun 2010 untuk mengatasi masalah object-relational "
+            "impedance mismatch serta menyediakan pengelolaan data bebas skema kaku yang tetap menjamin "
+            "transaksi ACID (Ciumac et al., 2026; Hibernating Rhinos, 2026b). Basis data ini dibangun secara "
+            "native di atas platform .NET dan ditujukan untuk beban kerja aplikasi modern yang membutuhkan "
+            "latensi rendah sekaligus konsistensi data yang kuat (Qaddara et al., 2025).",
         ),
         (
             "2.1.2 Model Data",
             "RavenDB menyimpan data dalam format dokumen JSON (schema-flexible) dengan pengenal unik (Id) "
-            "dan blok @metadata. Selain struktur objek bersarang dan array, RavenDB menyediakan dukungan "
-            "bawaan untuk Attachments (berkas biner), Counters, Time Series (data deret waktu), serta "
-            "Revisions (pelacakan riwayat perubahan dokumen).",
+            "dan blok @metadata (Ciumac et al., 2026). Selain struktur objek bersarang dan array, RavenDB "
+            "menyediakan dukungan bawaan untuk Attachments (berkas biner), Counters, Time Series (data deret "
+            "waktu), serta Revisions untuk pelacakan dan audit riwayat perubahan dokumen (Hibernating Rhinos, 2026a).",
         ),
         (
             "2.1.3 Struktur Penyimpanan dan Arsitektur",
             "Berbeda dari basis data NoSQL berbasis LSM-Tree, RavenDB memakai mesin penyimpanan buatan "
             "sendiri bernama Voron, yaitu memory-mapped transactional B+Tree storage engine dengan mekanisme "
-            "Copy-on-Write (CoW) dan Write-Ahead Logging (WAL). Untuk pengindeksan teks dan query, RavenDB "
-            "menggunakan Corax (atau Lucene.NET), serta mendukung indeks vektor HNSW mulai versi 7.x. "
+            "Copy-on-Write (CoW) dan Write-Ahead Journal (WAL) untuk menjamin ketahanan data (Hibernating Rhinos, 2026b). "
+            "Untuk pengindeksan teks dan query, RavenDB menggunakan mesin Corax (atau Lucene.NET), serta "
+            "mendukung indeks vektor HNSW mulai versi 7.x untuk pencarian kemiripan semantik (Hibernating Rhinos, 2026f). "
             "Pada tingkat klaster, RavenDB menerapkan arsitektur multi-master/peer-to-peer berbasis konsensus "
-            "Raft serta mendukung sharding horizontal secara native sejak versi 6.0.",
+            "Raft serta mendukung sharding horizontal secara native sejak versi 6.0 (Hibernating Rhinos, 2026e).",
         ),
         (
             "2.1.4 Bahasa Query dan API",
             "RavenDB menggunakan Raven Query Language (RQL) yang sintaksnya menyerupai SQL sehingga mudah "
             "dipahami, dilengkapi fitur Auto-Indexing yang otomatis membangun dan mengoptimalkan indeks saat "
-            "menerima pola query baru, serta Map-Reduce untuk agregasi. Akses dapat dilakukan melalui REST "
-            "HTTP API maupun SDK resmi (C#, Python, Java, Node.js, Go).",
+            "menerima pola query baru, serta Map-Reduce untuk agregasi (Hibernating Rhinos, 2026c; 2026d). "
+            "Akses dapat dilakukan melalui REST HTTP API maupun SDK resmi (C#, Python, Java, Node.js, Go) "
+            "(Ciumac et al., 2026).",
         ),
         (
             "2.1.5 Konsistensi dan Transaksi",
             "Dalam Teorema CAP, RavenDB bersifat fleksibel sesuai jenis operasi. Operasi baca/tulis berbasis "
-            "document ID dan cluster-wide transactions (via Raft) menjamin konsistensi kuat (ACID penuh). "
+            "document ID pada tingkat simpul dan cluster-wide transactions (via konsensus Raft) menjamin "
+            "konsistensi kuat (ACID penuh) (Hibernating Rhinos, 2026b; Qaddara et al., 2025). "
             "Sebaliknya, pembaruan indeks berjalan secara asinkron (eventual consistency) agar performa tulis "
-            "tetap tinggi, namun klien dapat meminta konsistensi kuat pada query melalui WaitForNonStaleResults.",
+            "tetap tinggi, namun klien dapat meminta konsistensi kuat pada query melalui WaitForNonStaleResults "
+            "(Hibernating Rhinos, 2026d).",
         ),
         (
             "2.1.6 Skalabilitas dan Ketersediaan",
             "RavenDB mendukung vertical scaling (memanfaatkan OS page cache pada Voron) maupun horizontal "
-            "scaling melalui sharding dan replikasi multi-node pada Database Group. Pemilihan leader klaster "
-            "otomatis via Raft dan pencadangan inkremental menjaga toleransi kegagalan serta pemulihan data.",
+            "scaling melalui sharding dan replikasi multi-node pada Database Group (Hibernating Rhinos, 2026b; 2026e). "
+            "Pemilihan leader klaster otomatis via Raft dan pencadangan inkremental menjaga toleransi kegagalan "
+            "serta pemulihan data pada klaster terdistribusi (Qaddara et al., 2025).",
         ),
         (
             "2.1.7 Ekosistem dan Operasional",
             "Tersedia dalam edisi Community berlisensi AGPLv3 (gratis dijalankan via Docker) serta edisi "
-            "komersial dan layanan terkelola RavenDB Cloud. Integrasi dengan ekosistem AI dan Python terus "
-            "berkembang melalui SDK, REST API, serta fitur Vector Search dan Embeddings Generation bawaan.",
+            "komersial dan layanan terkelola RavenDB Cloud (Ciumac et al., 2026). Integrasi dengan ekosistem "
+            "AI dan Python terus berkembang melalui SDK, REST API, serta fitur Vector Search berbasis HNSW "
+            "dan Embeddings Generation bawaan pada versi 7.x (Hibernating Rhinos, 2026f).",
         ),
     ]
     for title, content in ravendb_dims:
@@ -396,10 +404,14 @@ def main() -> None:
         ],
         col_widths_cm=[3.6, 6.1, 6.1],
     )
-    add_placeholder(
+    add_body(
         doc,
-        "[Catatan keterbatasan: RavenDB dan Firestore diuji pada laptop yang berbeda (CPU dan batas memori VM berbeda). "
-        "Tuliskan dampaknya terhadap perbandingan di bagian Kesimpulan dan Kendala.]"
+        "Keterbatasan lingkungan uji: RavenDB dan Firestore dijalankan pada dua laptop berbeda. "
+        "Pengujian RavenDB memakai AMD Ryzen 5 7535HS dengan batas memori VM Docker 1,916 GiB, "
+        "sedangkan pengujian Firestore Emulator memakai Intel Core i3-1215U dengan batas memori VM WSL2 3,611 GiB. "
+        "Meski kedua container sama-sama dibatasi 2 CPU dan 4 GB pada docker-compose.yml, perbedaan arsitektur CPU "
+        "serta batas memori VM memengaruhi kecepatan I/O disk, efisiensi memory-mapped Voron pada RavenDB, "
+        "dan ruang heap JVM pada Firestore Emulator. Karena itu, hasil benchmark tidak sepenuhnya setara secara perangkat keras.",
     )
 
     doc.add_heading("4.2 Konfigurasi Instalasi (Docker Compose)", level=2)
@@ -588,6 +600,34 @@ def main() -> None:
         "laptop pengujian berbeda.]"
     )
 
+    doc.add_heading("4.7 Perbandingan Hasil Benchmark dengan Literatur", level=2)
+    add_body(
+        doc,
+        "Hasil eksperimen RavenDB pada penelitian ini sejalan dengan temuan Ciumac et al. (2026) yang menguji "
+        "RavenDB dan MongoDB hingga 1.000.000 rekaman. Pada studi tersebut, RavenDB mencatat performa tinggi untuk "
+        "bulk ingestion dan operasi baca/tulis berbasis kunci. Pola yang sama muncul pada pengujian 100.000 dokumen "
+        "kami: RavenDB mencapai rata-rata bulk insert 16.908,38 ops/s dan read by key 2,44 ms. "
+        "Qaddara et al. (2025) juga menunjukkan pada simulasi pemrosesan paralel bahwa arsitektur mesin penyimpanan "
+        "menentukan stabilitas throughput antar-operasi."
+    )
+    add_body(
+        doc,
+        "Pada sisi Firebase Firestore, Kesavan et al. (2023) menjelaskan bahwa arsitektur Firestore di atas Google Spanner "
+        "membuat latensi query bergantung pada ukuran hasil (result set), bukan ukuran total koleksi, karena seluruh "
+        "query memakai indeks terdistribusi (Google, 2026b). Hasil pengujian lokal kami menunjukkan kontras yang jelas: "
+        "query_filter_agg pada Firestore Emulator membutuhkan rata-rata 4.312,67 ms (4,31 detik), jauh lebih lambat "
+        "dibanding RavenDB (17,26 ms). Perbedaan ini terjadi karena Firestore Emulator berbasis Java di memori lokal "
+        "tidak mereplikasi mesin indeks terdistribusi Spanner di produksi."
+    )
+    add_body(
+        doc,
+        "Sementara itu, studi Carvalho et al. (2023) dan Ferreira et al. (2025) mencatat adanya trade-off antara "
+        "jaminan konsistensi kuat dan latensi operasi pada basis data NoSQL dokumen. Pada eksperimen kami, trade-off "
+        "tersebut terlihat pada operasi update: Firestore Emulator mencatat 3,83 ms (unggul atas RavenDB sebesar 6,11 ms), "
+        "sedangkan RavenDB unggul pada bulk insert (16.908,38 vs 1.904,28 ops/s), read by key (2,44 vs 4,01 ms), "
+        "dan query analitik terindeks (17,26 vs 4.312,67 ms)."
+    )
+
     # BAB 5
     doc.add_heading("5. Analisis Kebutuhan AI dan Studi Kasus", level=1)
     doc.add_heading("5.1 Pemetaan 5 Kebutuhan Pipeline AI", level=2)
@@ -605,21 +645,65 @@ def main() -> None:
     )
     add_body(
         doc,
-        "Sumber kolom Firebase Firestore: Google (2026a; 2026d; 2026e; 2026f), Kesavan et al. (2023), dan hasil "
-        "eksperimen pada Bagian 4.6. [Dibahas ulang bersama Josua sebelum final.]"
+        "Sumber kolom RavenDB: Ciumac et al. (2026), Hibernating Rhinos (2026a; 2026b; 2026f), dan hasil eksperimen "
+        "pada Bagian 4.5. Sumber kolom Firebase Firestore: Google (2026a; 2026d; 2026e; 2026f), Kesavan et al. (2023), "
+        "dan hasil eksperimen pada Bagian 4.6."
     )
 
     doc.add_heading("5.2 Studi Kasus: Chatbot Layanan Akademik IT Del Berbasis RAG", level=2)
-    add_placeholder(
+    add_body(
         doc,
-        "[DIISI BERSAMA: Jelaskan arsitektur kombinasi RavenDB dan Firebase Firestore untuk studi kasus Chatbot Akademik IT Del beserta alasan teknis berdasarkan hasil benchmark.]"
+        "Untuk membangun Chatbot Layanan Akademik IT Del berbasis Retrieval-Augmented Generation (RAG), kelompok ini "
+        "merancang arsitektur hibrida yang membagi peran antara RavenDB dan Firebase Firestore sesuai keunggulan "
+        "masing-masing berdasarkan hasil benchmark."
+    )
+    add_body(
+        doc,
+        "1. RavenDB sebagai Knowledge Base dan Mesin Pencarian Vektor RAG: Seluruh dokumen akademik (peraturan akademik, "
+        "kurikulum, silabus, jadwal, dan berkas PDF lampiran) disimpan di RavenDB memanfaatkan fitur Attachments dan "
+        "Revisions untuk melacak versi dokumen (Hibernating Rhinos, 2026a). Indeks vektor HNSW pada RavenDB 7.x "
+        "(Hibernating Rhinos, 2026f) menangani pencarian kemiripan semantik antar-potongan teks (chunks). Pemilihan "
+        "RavenDB untuk lapisan ini didasari hasil benchmark: bulk insert mencapai 16.908,38 ops/s (~8,9 kali lebih cepat "
+        "dari Firestore Emulator) sehingga pembaruan korpus ribuan dokumen tiap awal semester berlangsung cepat, "
+        "sedangkan query filter dan agregasi hanya memakan 17,26 ms."
+    )
+    add_body(
+        doc,
+        "2. Firebase Firestore sebagai Lapisan State Real-Time dan Memori Percakapan: Riwayat percakapan mahasiswa, "
+        "konteks sesi agen (melalui integrasi FirestoreChatMessageHistory pada LangChain), serta data umpan balik "
+        "pengguna disimpan di Firestore (Google, 2026f). Layanan ini cocok untuk sisi klien web dan mobile karena "
+        "menyediakan sinkronisasi real-time tanpa pengelolaan server serta latensi baca dan ubah per kunci yang rendah "
+        "dan stabil (read_by_key 4,01 ms dan update 3,83 ms pada hasil benchmark)."
+    )
+    add_body(
+        doc,
+        "3. Alasan Teknis Kombinasi: Memisahkan korpus pengetahuan ke RavenDB mencegah pembengkakan biaya baca/tulis "
+        "Firestore saat pemindaian dokumen sekaligus menghindari batas ukuran 1 MiB per dokumen di Firestore (Google, 2026a). "
+        "Sebaliknya, menempatkan sesi chat di Firestore menjaga respons antarmuka mahasiswa tetap real-time tanpa "
+        "membebani klaster basis pengetahuan."
     )
 
     # BAB 6
     doc.add_heading("6. Kesimpulan dan Kendala yang Dihadapi", level=1)
-    add_placeholder(
+    add_body(
         doc,
-        "[DIISI BERSAMA: Ringkas temuan utama perbandingan RavenDB vs Firebase Firestore (mana lebih cepat/lebih baik di tiap skenario) serta kendala teknis yang dihadapi selama praktikum.]"
+        "Kesimpulan: Pengujian 100.000 dokumen AI dalam 3 kali pengulangan menunjukkan karakteristik performa yang "
+        "berbeda antara RavenDB dan Firebase Firestore Emulator. RavenDB unggul pada bulk insert (16.908,38 ± 7.686,87 "
+        "ops/s berbanding 1.904,28 ± 184,45 ops/s), read_by_key (2,44 ms berbanding 4,01 ms), dan query_filter_agg "
+        "(17,26 ms berbanding 4.312,67 ms), dengan konsumsi memori container lebih rendah (~450 MB berbanding 1,296 GiB). "
+        "Sebaliknya, Firestore Emulator unggul pada operasi update per dokumen (3,83 ms berbanding 6,11 ms) dan "
+        "menawarkan kemudahan arsitektur serverless serta real-time listener untuk aplikasi web maupun mobile."
+    )
+    add_body(
+        doc,
+        "Kendala yang Dihadapi: Pertama, pengujian berjalan pada dua laptop dengan spesifikasi CPU dan batas memori VM "
+        "berbeda (Ryzen 5 7535HS dengan limit VM 1,916 GiB untuk RavenDB vs Core i3-1215U dengan limit VM WSL2 3,611 GiB "
+        "untuk Firestore), sehingga perbandingan perangkat keras tidak sepenuhnya simetris. Kedua, Firestore diuji "
+        "menggunakan emulator lokal berbasis JVM di memori tanpa latensi jaringan cloud dan tanpa mesin indeks Spanner "
+        "asli, yang menyebabkan query_filter_agg melambat hingga 4,31 detik. Ketiga, RavenDB mengalami efek cold-start "
+        "pada Run 1 bulk insert (8.078 ops/s dibanding 20.542–22.104 ops/s pada Run 2–3) saat memanaskan page cache "
+        "Voron. Keempat, metrik penyimpanan kedua sistem tidak setara langsung karena SizeOnDisk RavenDB (400,12 MB) "
+        "mencakup dokumen beserta dua auto-index, sedangkan Firestore (65,77 MB) hanya berupa estimasi ukuran dokumen."
     )
 
     # BAB 7
@@ -644,14 +728,19 @@ def main() -> None:
     doc.add_heading("Daftar Pustaka", level=1)
     firestore_refs = [[('Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. ', False), ('Algorithms, 16', True), ('(2), 78. https://doi.org/10.3390/a16020078', False)], [('da Silva, L. F., & Lima, J. V. F. (2023). An evaluation of relational and NoSQL distributed databases on a low-power cluster. ', False), ('The Journal of Supercomputing, 79', True), ('(12), 13402–13420. https://doi.org/10.1007/s11227-023-05166-7', False)], [('Google. (2026a). ', False), ('Cloud Firestore data model', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/data-model', False)], [('Google. (2026b). ', False), ('Index overview', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/query-data/index-overview', False)], [('Google. (2026c). ', False), ('Transaction serializability and isolation', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/transaction-data-contention', False)], [('Google. (2026d). ', False), ('Usage and limits', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/quotas', False)], [('Google. (2026e). ', False), ('Search with vector embeddings', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/vector-search', False)], [('Google. (2026f). ', False), ('Build LLM-powered applications using LangChain', True), ('. Google Cloud Documentation. https://docs.cloud.google.com/firestore/native/docs/langchain', False)], [('Google. (2026g). ', False), ('Firestore service level agreement (SLA)', True), ('. Google Cloud. https://cloud.google.com/firestore/sla', False)], [('Győrödi, C. A., Dumşe-Burescu, D. V., Zmaranda, D. R., & Győrödi, R. Ş. (2022). A comparative study of MongoDB and document-based MySQL for big data application data management. ', False), ('Big Data and Cognitive Computing, 6', True), ('(2), 49. https://doi.org/10.3390/bdcc6020049', False)], [('Inupakutika, D., Rodriguez, G., Akopian, D., Lama, P., Chalela, P., & Ramirez, A. G. (2022). On the performance of cloud-based mHealth applications: A methodology on measuring service response time and a case study. ', False), ('IEEE Access, 10', True), (', 53208–53224. https://doi.org/10.1109/ACCESS.2022.3174855', False)], [('Kesavan, R., Gay, D., Thevessen, D., Shah, J., & Mohan, C. (2023). Firestore: The NoSQL serverless database for the application developer. In ', False), ('2023 IEEE 39th International Conference on Data Engineering (ICDE)', True), (' (pp. 3367–3379). IEEE. https://research.google/pubs/firestore-the-nosql-serverless-database-for-the-application-developer/', False)], [('Kim, S., Hoang, Y., Yu, T. T., & Kanwar, Y. S. (2023). GeoYCSB: A benchmark framework for the performance and scalability evaluation of geospatial NoSQL databases. ', False), ('Big Data Research, 31', True), (', 100368. https://doi.org/10.1016/j.bdr.2023.100368', False)], [('Kot, S., & Smołka, J. (2023). A performance analysis of a cloud database on mobile devices. ', False), ('Journal of Computer Sciences Institute, 29', True), (', 360–365. https://doi.org/10.35784/jcsi.3798', False)], [('Pan, J. J., Wang, J., & Li, G. (2024). Survey of vector database management systems. ', False), ('The VLDB Journal, 33', True), (', 1591–1615. https://doi.org/10.1007/s00778-024-00864-x', False)], [('Peng, B., Zhu, Y., Liu, Y., Bo, X., Shi, H., Hong, C., Zhang, Y., & Tang, S. (2026). Graph retrieval-augmented generation: A survey. ', False), ('ACM Transactions on Information Systems, 44', True), ('(2), 1–52. https://doi.org/10.1145/3777378', False)], [('Semma, A. B., Ali, M., Saerozi, M., Mansur, M., & Kusrini, K. (2023). Cloud computing: Google Firebase Firestore optimization analysis. ', False), ('Indonesian Journal of Electrical Engineering and Computer Science, 29', True), ('(3), 1719–1728. https://doi.org/10.11591/ijeecs.v29.i3.pp1719-1728', False)], [('Shafiei, H., Khonsari, A., & Mousavi, P. (2022). Serverless computing: A survey of opportunities, challenges, and applications. ', False), ('ACM Computing Surveys, 54', True), ('(11s), 1–32. https://doi.org/10.1145/3510611', False)]]
     firestore_refs += [[('Aguilar Vera, R., Naal Jácome, A., Díaz Mendoza, J., & Gómez Gómez, O. (2023). NoSQL database modeling and management: A systematic literature review. ', False), ('Revista Facultad de Ingeniería, 32', True), ('(65), e16519. https://doi.org/10.19053/01211129.v32.n65.2023.16519', False)], [('Ali, A., Naeem, S., Anam, S., & Ahmed, M. (2023). A state of art survey for big data processing and NoSQL database architecture. ', False), ('International Journal of Computing and Digital Systems, 14', True), ('(1), 297–309. https://doi.org/10.12785/ijcds/140124', False)], [('Ferreira, S., Mendonça, J., Nogueira, B., Tiengo, W., & Andrade, E. (2025). Benchmarking consistency levels of cloud-distributed NoSQL databases using YCSB. ', False), ('IEEE Access, 13', True), (', 63428–63438. https://doi.org/10.1109/ACCESS.2025.3558923', False)], [('Hamaji, K., & Nakamoto, Y. (2024). A MongoDB document reconstruction support system using natural language processing. ', False), ('Software, 3', True), ('(2), 206–225. https://doi.org/10.3390/software3020010', False)], [('Khan, W., Kumar, T., Zhang, C., Raj, K., Roy, A. M., & Luo, B. (2023). SQL and NoSQL database software architecture performance analysis and assessments—A systematic literature review. ', False), ('Big Data and Cognitive Computing, 7', True), ('(2), 97. https://doi.org/10.3390/bdcc7020097', False)], [('Kpekpassi, D., & Faye, D. (2025). NoSQL databases: A survey. ', False), ('African Journal of Research in Computer Science and Applied Mathematics, 43', True), ('. https://doi.org/10.46298/arima.13970', False)], [('Zmaranda, D. R., Moisi, C. I., Győrödi, C. A., Győrödi, R. Ş., & Bandici, L. (2021). An analysis of the performance and configuration features of MySQL document store and Elasticsearch as an alternative backend in a data replication solution. ', False), ('Applied Sciences, 11', True), ('(24), 11590. https://doi.org/10.3390/app112411590', False)]]
+    firestore_refs += [
+        [('Ciumac, M., Győrödi, C. A., Győrödi, R. Ș., & Costea, F. M. (2026). Performance evaluation of MongoDB and RavenDB in IIoT-inspired data-intensive mobile and web applications. ', False), ('Future Internet, 18', True), ('(1), 57. https://doi.org/10.3390/fi18010057', False)],
+        [('Hibernating Rhinos. (2026a). ', False), ('Revisions overview', True), ('. RavenDB 7.0 Documentation. https://ravendb.net/docs/article-page/7.0/csharp/document-extensions/revisions/overview', False)],
+        [('Hibernating Rhinos. (2026b). ', False), ('Storage engine (Voron)', True), ('. RavenDB 7.0 Documentation. https://ravendb.net/docs/article-page/7.0/csharp/server/storage/storage-engine', False)],
+        [('Hibernating Rhinos. (2026c). ', False), ('What is RQL', True), ('. RavenDB 7.0 Documentation. https://ravendb.net/docs/article-page/7.0/csharp/client-api/session/querying/what-is-rql', False)],
+        [('Hibernating Rhinos. (2026d). ', False), ('Creating and deploying indexes', True), ('. RavenDB 7.0 Documentation. https://ravendb.net/docs/article-page/7.0/csharp/indexes/creating-and-deploying', False)],
+        [('Hibernating Rhinos. (2026e). ', False), ('Sharding overview', True), ('. RavenDB 7.0 Documentation. https://ravendb.net/docs/article-page/7.0/csharp/sharding/overview', False)],
+        [('Hibernating Rhinos. (2026f). ', False), ('RavenDB as a vector database', True), ('. RavenDB 7.0 Documentation. https://ravendb.net/docs/article-page/7.0/csharp/ai-integration/vector-search/ravendb-as-vector-database', False)],
+        [('Qaddara, I., Alraba’nah, Y., & Hiari, M. O. (2025). Evaluation of SQL and NoSQL databases on parallel processing. ', False), ('Engineering, Technology & Applied Science Research, 15', True), ('(4), 24298–24304. https://doi.org/10.48084/etasr.10620', False)],
+    ]
     firestore_refs.sort(key=lambda ref: ref[0][0].lower())  # APA: urut alfabetis penulis
     for ref in firestore_refs:
         add_reference(doc, ref)
-    add_placeholder(
-        doc,
-        "[Josua: tambahkan referensi khusus RavenDB (skrip mengurutkan entri secara alfabetis otomatis). "
-        "Pastikan setiap entri benar-benar disitasi di teks; hapus yang tidak dipakai. Kelola di Mendeley/Zotero.]"
-    )
 
     doc.add_heading("Lampiran: Tautan Repositori GitHub", level=1)
     add_body(doc, "https://github.com/josuaaasianturiii/bdl-kelompok5-nosql-benchmark",

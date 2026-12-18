@@ -35,28 +35,28 @@ def set_horizontal_table_borders(table) -> None:
 
 
 def configure_jicsa_document(doc: Document) -> None:
-    """Configure JICSA trim size (210 x 280 mm), 12 pt Times New Roman, single spacing."""
+    """Configure JICSA A4 size (21.0 x 29.7 cm), official margins, Palatino Linotype 10 pt."""
     section = doc.sections[0]
     section.page_width = Cm(21.0)
-    section.page_height = Cm(28.0)
-    section.top_margin = Cm(2.5)
-    section.bottom_margin = Cm(2.5)
-    section.left_margin = Cm(2.5)
-    section.right_margin = Cm(2.5)
+    section.page_height = Cm(29.7)
+    section.top_margin = Cm(2.67)
+    section.bottom_margin = Cm(2.03)
+    section.left_margin = Cm(2.03)
+    section.right_margin = Cm(2.03)
 
     normal = doc.styles["Normal"]
-    normal.font.name = "Times New Roman"
-    normal.font.size = Pt(12)
+    normal.font.name = "Palatino Linotype"
+    normal.font.size = Pt(10)
     normal.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
     normal.paragraph_format.line_spacing = 1.0
     normal.paragraph_format.space_after = Pt(6)
 
     for level in (1, 2):
         h = doc.styles[f"Heading {level}"]
-        h.font.name = "Times New Roman"
+        h.font.name = "Palatino Linotype"
         h.font.bold = True
         h.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
-        h.font.size = Pt(12 if level == 1 else 11)
+        h.font.size = Pt(12)
         h.paragraph_format.space_before = Pt(10)
         h.paragraph_format.space_after = Pt(4)
         h.paragraph_format.line_spacing = 1.0
@@ -85,7 +85,8 @@ def add_jicsa_table(doc: Document, caption: str, headers: list[str], rows: list[
     p_cap.paragraph_format.space_after = Pt(2)
     r_cap = p_cap.add_run(caption)
     r_cap.bold = True
-    r_cap.font.size = Pt(10.5)
+    r_cap.font.name = "Palatino Linotype"
+    r_cap.font.size = Pt(10)
 
     table = doc.add_table(rows=1 + len(rows), cols=len(headers))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -98,7 +99,7 @@ def add_jicsa_table(doc: Document, caption: str, headers: list[str], rows: list[
             p.paragraph_format.space_after = Pt(2)
             for run in p.runs:
                 run.bold = True
-                run.font.name = "Times New Roman"
+                run.font.name = "Palatino Linotype"
                 run.font.size = Pt(10)
 
     for r_idx, row_data in enumerate(rows):
@@ -108,7 +109,7 @@ def add_jicsa_table(doc: Document, caption: str, headers: list[str], rows: list[
             for p in cell.paragraphs:
                 p.paragraph_format.space_after = Pt(2)
                 for run in p.runs:
-                    run.font.name = "Times New Roman"
+                    run.font.name = "Palatino Linotype"
                     run.font.size = Pt(10)
 
     doc.add_paragraph()
@@ -122,7 +123,7 @@ def add_reference(doc: Document, parts: list[tuple[str, bool]]) -> None:
     for text, italic in parts:
         run = p.add_run(text)
         run.italic = italic
-        run.font.size = Pt(11)
+        run.font.size = Pt(10)
 
 
 def add_figure(doc: Document, path: Path, caption: str, width_in: float = 5.8) -> None:
@@ -164,28 +165,41 @@ def main() -> None:
         "Comparative Architectural and Performance Analysis of RavenDB and Firebase Firestore for Artificial Intelligence Pipelines"
     )
     r_title.bold = True
-    r_title.font.size = Pt(15)
+    r_title.font.size = Pt(18)
 
     p_auth = doc.add_paragraph()
-    p_auth.add_run("Josua Sianturi").bold = True
-    p_auth.add_run("1*, ")
-    p_auth.add_run("Swasti Maristella Sihombing").bold = True
-    p_auth.add_run("1")
+    for txt, is_bold in [("Josua Sianturi", True), ("1*, ", False), ("Swasti Maristella Sihombing", True), ("1", False)]:
+        r = p_auth.add_run(txt)
+        r.bold = is_bold
+        r.font.size = Pt(14)
 
     add_p(
         doc,
         "1 Faculty of Informatics and Electrical Engineering, Institut Teknologi Del, Sitoluama, Laguboti, Toba, 22381, INDONESIA\n"
-        "*Corresponding Author: [isi_email_josua@students.del.ac.id]",
+        "*Corresponding Author: jsianturijosu@gmail.com",
         justify=False,
     )
 
     # Abstract & Keywords
     doc.add_heading("Abstract", level=1)
-    add_placeholder(
+    add_p(
         doc,
-        "[Max 300 words — finalize after Firebase Firestore results are complete. Cover: (1) background on NoSQL for AI pipelines, "
-        "(2) objective comparing RavenDB and Firebase Firestore across 8 dimensions, (3) methods (100k AI dataset, 3 runs), "
-        "(4) key RavenDB vs Firestore findings, and (5) main conclusion/recommendation.]"
+        "Artificial intelligence (AI) pipelines generate heterogeneous workloads across training metadata, "
+        "vector retrieval, real-time feature serving, and agent conversation logs. Selecting an appropriate "
+        "document-oriented NoSQL engine requires weighing self-hosted transactional control against serverless "
+        "cloud management. This study compares RavenDB (v7.2.11, Voron B+Tree storage engine) and Firebase "
+        "Firestore (evaluated via Firebase Local Emulator Suite v14) across eight architectural dimensions and "
+        "a controlled 100,000-document AI benchmark executed over three independent runs in Docker. "
+        "RavenDB achieved 16,908.38 ± 7,686.87 ops/s on bulk insertion (versus 1,904.28 ± 184.45 ops/s on "
+        "Firestore Emulator), 2.44 ± 0.39 ms on point reads (versus 4.01 ± 1.23 ms), and 17.26 ± 0.88 ms on "
+        "filtered aggregation queries (versus 4,312.67 ± 964.98 ms on the in-memory emulator). Conversely, "
+        "Firestore Emulator outperformed RavenDB on single-document updates (3.83 ± 0.31 ms versus 6.11 ± 1.41 ms) "
+        "and requires no server provisioning in production. RavenDB consumed less container memory (~450 MB "
+        "versus 1.296 GiB) and recorded 400.12 MB on disk including two auto-indexes. Mapping these results "
+        "to five AI pipeline stages indicates that RavenDB suits high-volume corpus ingestion, versioned "
+        "metadata, and native HNSW vector search, whereas Firestore fits real-time client state and agent "
+        "chat memory. Combining both engines in a hybrid retrieval-augmented generation architecture balances "
+        "ingestion throughput with responsive user interaction."
     )
     add_p(doc, "Keywords: NoSQL, Document Database, RavenDB, Firebase Firestore, AI Pipeline, Benchmark", justify=False)
 
@@ -193,26 +207,80 @@ def main() -> None:
     doc.add_heading("1. Introduction", level=1)
     add_p(
         doc,
-        "Modern artificial intelligence (AI) applications process heterogeneous data types ranging from semi-structured "
-        "training corpora and metadata to real-time inference features, agent conversation memory, and dense vector embeddings "
-        "for Retrieval-Augmented Generation (RAG). Conventional relational database management systems often face schema rigidity "
-        "and horizontal scaling bottlenecks under these workloads, motivating the adoption of document-oriented NoSQL databases."
+        "Modern artificial intelligence (AI) applications process heterogeneous data types ranging from "
+        "semi-structured training corpora and model metadata to low-latency inference features, agent "
+        "conversation history, and dense vector embeddings for Retrieval-Augmented Generation (RAG) "
+        "(Pan et al., 2024; Peng et al., 2026). Relational database management systems enforce rigid "
+        "schemas and vertical scaling limits under these workloads, prompting engineering teams to adopt "
+        "document-oriented NoSQL stores (Aguilar Vera et al., 2023; Khan et al., 2023)."
     )
-    add_placeholder(
+    add_p(
         doc,
-        "[Expand Introduction with 3–5 paragraphs: problem statement comparing self-hosted/ACID-centric document engines (RavenDB) "
-        "versus serverless cloud-managed document stores (Firebase Firestore), research questions, and paper contributions. "
-        "Paraphrase all sentences to keep Turnitin Similarity < 15% and AI Detection < 25%.]"
+        "Within the document-store ecosystem, two architectural paradigms offer sharply different operational "
+        "trade-offs. Self-hosted engines such as RavenDB prioritize deterministic local I/O, full ACID "
+        "transactions, and integrated indexing through custom storage engines (Ciumac et al., 2026; Qaddara "
+        "et al., 2025). Serverless cloud-managed stores such as Google Cloud Firestore abstract infrastructure "
+        "provisioning, execute serializable transactions over distributed storage, and push real-time updates "
+        "to web and mobile clients (Kesavan et al., 2023; Shafiei et al., 2022)."
+    )
+    add_p(
+        doc,
+        "Existing comparative studies frequently benchmark MongoDB, CouchDB, Couchbase, or Elasticsearch "
+        "(Carvalho et al., 2023; Győrödi et al., 2022; Zmaranda et al., 2021), leaving direct empirical "
+        "comparisons between RavenDB and Firebase Firestore under AI-oriented workloads underexplored. "
+        "Practitioners designing AI pipelines need quantitative evidence on bulk ingestion, point lookups, "
+        "filtered aggregations, and memory footprints before committing to either engine."
+    )
+    add_p(
+        doc,
+        "This paper evaluates RavenDB and Firebase Firestore across eight architectural dimensions and a "
+        "standardized 100,000-document AI benchmark executed in Docker over three independent runs. "
+        "Our contributions are threefold: (1) a structured architectural comparison covering storage engines, "
+        "query models, consistency, and AI ecosystem support; (2) reproducible throughput, latency, and "
+        "resource measurements across four core operations; and (3) a task-level mapping to five AI pipeline "
+        "requirements illustrated through an academic RAG chatbot case study."
     )
 
     # 2. Related Work
     doc.add_heading("2. Related Work", level=1)
-    add_placeholder(
+    add_p(
         doc,
-        "[Synthesize >20 peer-reviewed references (at least 80% journal articles from 2021–2026 with DOI/URL, managed via Zotero/Mendeley). "
-        "Group into themes: (2.1) NoSQL Document Database Architectures & Storage Engines (B+Tree/Voron vs LSM-Tree), "
-        "(2.2) Consistency Models, CAP Trade-offs, and ACID in Distributed NoSQL, and "
-        "(2.3) Empirical Benchmarks of NoSQL Systems for AI/RAG Workloads. Avoid summarizing papers one by one; synthesize findings across studies.]"
+        "Document-oriented NoSQL architectures trade fixed relational tables for flexible JSON or BSON "
+        "records, allowing schema evolution without costly migrations (Aguilar Vera et al., 2023; Ali et al., "
+        "2023; Kpekpassi & Faye, 2025). Storage-engine design governs read and write efficiency in these "
+        "systems. RavenDB relies on Voron, a memory-mapped B+Tree engine with copy-on-write semantics and "
+        "write-ahead logging, whereas many distributed NoSQL engines adopt log-structured merge-trees or "
+        "distributed relational layers (Ciumac et al., 2026; Khan et al., 2023). By contrast, Google Cloud "
+        "Firestore runs as a serverless multi-tenant service built atop Spanner, representing each document "
+        "and index entry as rows in distributed tables (Google, 2026a; Kesavan et al., 2023; Shafiei et al., "
+        "2022). Comparative analyses against relational and document-store alternatives confirm that "
+        "storage layout and indexing mechanisms strongly dictate query speed and disk overhead (Győrödi "
+        "et al., 2022; Zmaranda et al., 2021)."
+    )
+    add_p(
+        doc,
+        "Consistency guarantees and transaction isolation represent a second major axis of differentiation. "
+        "Distributed NoSQL stores balance availability, partition tolerance, and consistency under the CAP "
+        "theorem, often exposing tunable consistency levels that alter tail latency (Ferreira et al., 2025). "
+        "Firestore enforces strong serializable isolation using pessimistic concurrency control and atomic "
+        "batched writes (Google, 2026b; Kesavan et al., 2023). RavenDB provides single-node and Raft-backed "
+        "cluster-wide ACID transactions for document operations while updating secondary indexes asynchronously "
+        "unless clients request non-stale results (Qaddara et al., 2025). Empirical evaluations on low-power "
+        "clusters and cloud-hosted mobile backends show that stricter consistency and network round-trips "
+        "increase write latency compared with local or relaxed-consistency configurations (da Silva & Lima, "
+        "2023; Inupakutika et al., 2022; Kot & Smołka, 2023; Semma et al., 2023)."
+    )
+    add_p(
+        doc,
+        "Recent benchmarks have expanded from standard CRUD metrics toward specialized and AI-adjacent "
+        "workloads. Frameworks such as GeoYCSB extend YCSB to evaluate spatial and multi-attribute queries "
+        "(Kim et al., 2023), while Carvalho et al. (2023) demonstrate wide throughput divergence across "
+        "Couchbase, CouchDB, and MongoDB under mixed read/write ratios. Ciumac et al. (2026) directly "
+        "benchmark RavenDB against MongoDB on up to one million records, reporting strong bulk-ingestion "
+        "and key-lookup performance for RavenDB. In parallel, AI pipelines increasingly combine document "
+        "metadata with natural language processing, vector similarity search, and graph-structured RAG "
+        "(Google, 2026c; Hamaji & Nakamoto, 2024; Pan et al., 2024; Peng et al., 2026). Despite this "
+        "convergence, no prior study pairs RavenDB and Firestore under a unified AI-document benchmark."
     )
 
     # 3. Methods
@@ -337,20 +405,63 @@ def main() -> None:
 
     # 5. Discussion
     doc.add_heading("5. Discussion", level=1)
-    add_placeholder(
+    add_p(
         doc,
-        "[Discuss: (5.1) Why RavenDB exhibited cold-start variance on Run 1 bulk insert (8,078 vs 20,542–22,104 ops/s on Runs 2–3) "
-        "due to Voron memory-mapped page warm-up and disk pre-allocation overhead (66.60 MB -> 400.12 MB); "
-        "(5.2) Direct comparison with Firebase Firestore and prior literature benchmarks; "
-        "(5.3) Mapping both databases to 5 AI pipeline requirements (training metadata, RAG/vector search, feature store, knowledge graph, agent memory) "
-        "+ Case Study: IT Del Academic RAG Chatbot.]"
+        "5.1 Cold-Start Variance in RavenDB. Across three runs, RavenDB bulk insertion accelerated from "
+        "8,078.25 ops/s (12.38 s) on Run 1 to 20,542.62 ops/s (4.87 s) on Run 2 and 22,104.26 ops/s (4.52 s) "
+        "on Run 3, yielding a standard deviation of 7,686.87 ops/s. This cold-start gap stems from Voron "
+        "warming OS memory-mapped pages and pre-allocating disk files up to 400.12 MB (covering 100,000 "
+        "documents and two auto-indexes). Once the page cache stabilized after Run 1, write throughput "
+        "more than doubled. By contrast, Firebase Firestore Emulator exhibited narrower bulk-insert variance "
+        "(1,904.28 ± 184.45 ops/s) because it stores data inside JVM memory rather than flushing mapped B+Tree "
+        "pages to disk."
+    )
+    add_p(
+        doc,
+        "5.2 Comparison with Firestore and Literature. RavenDB outperformed Firestore Emulator on bulk "
+        "insertion (8.88x faster), point reads (2.44 ms versus 4.01 ms), and filtered aggregations (17.26 ms "
+        "versus 4,312.67 ms), aligning with the strong ingestion and key-lookup results reported for RavenDB "
+        "by Ciumac et al. (2026) and Qaddara et al. (2025). The 4.31 s aggregation latency on Firestore Emulator "
+        "reflects an architectural limitation of the local Java emulator rather than production Cloud Firestore. "
+        "As Kesavan et al. (2023) demonstrate, production Firestore executes queries over Spanner-backed "
+        "distributed indexes so query cost scales with result-set size rather than collection size (Google, "
+        "2026b). On single-document updates, Firestore Emulator achieved lower latency (3.83 ms versus 6.11 ms), "
+        "illustrating the consistency-latency trade-offs documented by Carvalho et al. (2023) and Ferreira "
+        "et al. (2025). Two experimental bounds apply: the two systems ran on separate laptops with different "
+        "CPUs and WSL2 memory ceilings (1.916 GiB versus 3.611 GiB), and disk metrics are not equivalent "
+        "because RavenDB reports full SizeOnDisk (400.12 MB) while Firestore reports estimated document size "
+        "excluding indexes (65.77 MB)."
+    )
+    add_p(
+        doc,
+        "5.3 Mapping to AI Pipeline Needs and Hybrid RAG Case Study. Mapping our findings to five AI pipeline "
+        "stages reveals clear complementarity. For training metadata and dataset versioning, RavenDB offers "
+        "schema-flexible JSON, binary Attachments, and built-in Revisions, whereas Firestore imposes a 1 MiB "
+        "per-document cap (Google, 2026a). For vector search and RAG, RavenDB v7.x provides native HNSW indexes "
+        "and fast filtered queries (17.26 ms), while Firestore offers managed KNN search via find_nearest "
+        "(Google, 2026c). For real-time feature serving, both engines deliver sub-5 ms local key lookups, "
+        "though production Firestore incurs cloud network round-trips and per-read billing. For lightweight "
+        "knowledge graphs, RavenDB supports single-round-trip document includes, whereas Firestore requires "
+        "multi-query subcollection traversals. For agent memory and logging, RavenDB provides native Time "
+        "Series and TTL expiration, while Firestore excels at real-time chat synchronization. In an IT Del "
+        "academic RAG chatbot, storing versioned academic documents and HNSW embeddings in RavenDB while "
+        "persisting active user chat sessions in Firestore pairs fast corpus ingestion with responsive client UI."
     )
 
     # 6. Conclusion
     doc.add_heading("6. Conclusion", level=1)
-    add_placeholder(
+    add_p(
         doc,
-        "[Summarize key quantitative and architectural takeaways, best-fit AI scenarios for RavenDB vs Firebase Firestore, and future work.]"
+        "This study evaluated RavenDB v7.2.11 and Firebase Firestore Emulator v14 across eight architectural "
+        "dimensions and a 100,000-document AI benchmark. RavenDB delivered higher throughput on bulk insertion "
+        "(16,908.38 ops/s), faster point lookups (2.44 ms), faster indexed aggregations (17.26 ms), and lower "
+        "container memory consumption (~450 MB versus 1.296 GiB). Firebase Firestore Emulator achieved faster "
+        "single-document updates (3.83 ms) and provides serverless scaling with native real-time listeners in "
+        "production. Teams building AI systems should select RavenDB for self-hosted, write-intensive knowledge "
+        "bases and hybrid RAG pipelines, and choose Firestore for serverless client-facing state and agent "
+        "conversation history. Future work will benchmark both engines on identical hardware, measure production "
+        "Cloud Firestore over live network links, and evaluate native HNSW versus Firestore KNN vector recall "
+        "and latency under concurrent RAG queries."
     )
 
     # Acknowledgments, Conflict of Interest, Author Contribution
@@ -381,15 +492,13 @@ def main() -> None:
     doc.add_heading("References", level=1)
     firestore_refs = [[('Carvalho, I., Sá, F., & Bernardino, J. (2023). Performance evaluation of NoSQL document databases: Couchbase, CouchDB, and MongoDB. ', False), ('Algorithms, 16', True), ('(2), 78. https://doi.org/10.3390/a16020078', False)], [('da Silva, L. F., & Lima, J. V. F. (2023). An evaluation of relational and NoSQL distributed databases on a low-power cluster. ', False), ('The Journal of Supercomputing, 79', True), ('(12), 13402–13420. https://doi.org/10.1007/s11227-023-05166-7', False)], [('Google. (2026a). ', False), ('Cloud Firestore data model', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/data-model', False)], [('Google. (2026b). ', False), ('Transaction serializability and isolation', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/transaction-data-contention', False)], [('Google. (2026c). ', False), ('Search with vector embeddings', True), ('. Firebase Documentation. https://firebase.google.com/docs/firestore/vector-search', False)], [('Győrödi, C. A., Dumşe-Burescu, D. V., Zmaranda, D. R., & Győrödi, R. Ş. (2022). A comparative study of MongoDB and document-based MySQL for big data application data management. ', False), ('Big Data and Cognitive Computing, 6', True), ('(2), 49. https://doi.org/10.3390/bdcc6020049', False)], [('Inupakutika, D., Rodriguez, G., Akopian, D., Lama, P., Chalela, P., & Ramirez, A. G. (2022). On the performance of cloud-based mHealth applications: A methodology on measuring service response time and a case study. ', False), ('IEEE Access, 10', True), (', 53208–53224. https://doi.org/10.1109/ACCESS.2022.3174855', False)], [('Kesavan, R., Gay, D., Thevessen, D., Shah, J., & Mohan, C. (2023). Firestore: The NoSQL serverless database for the application developer. In ', False), ('2023 IEEE 39th International Conference on Data Engineering (ICDE)', True), (' (pp. 3367–3379). IEEE. https://research.google/pubs/firestore-the-nosql-serverless-database-for-the-application-developer/', False)], [('Kim, S., Hoang, Y., Yu, T. T., & Kanwar, Y. S. (2023). GeoYCSB: A benchmark framework for the performance and scalability evaluation of geospatial NoSQL databases. ', False), ('Big Data Research, 31', True), (', 100368. https://doi.org/10.1016/j.bdr.2023.100368', False)], [('Kot, S., & Smołka, J. (2023). A performance analysis of a cloud database on mobile devices. ', False), ('Journal of Computer Sciences Institute, 29', True), (', 360–365. https://doi.org/10.35784/jcsi.3798', False)], [('Pan, J. J., Wang, J., & Li, G. (2024). Survey of vector database management systems. ', False), ('The VLDB Journal, 33', True), (', 1591–1615. https://doi.org/10.1007/s00778-024-00864-x', False)], [('Peng, B., Zhu, Y., Liu, Y., Bo, X., Shi, H., Hong, C., Zhang, Y., & Tang, S. (2026). Graph retrieval-augmented generation: A survey. ', False), ('ACM Transactions on Information Systems, 44', True), ('(2), 1–52. https://doi.org/10.1145/3777378', False)], [('Semma, A. B., Ali, M., Saerozi, M., Mansur, M., & Kusrini, K. (2023). Cloud computing: Google Firebase Firestore optimization analysis. ', False), ('Indonesian Journal of Electrical Engineering and Computer Science, 29', True), ('(3), 1719–1728. https://doi.org/10.11591/ijeecs.v29.i3.pp1719-1728', False)], [('Shafiei, H., Khonsari, A., & Mousavi, P. (2022). Serverless computing: A survey of opportunities, challenges, and applications. ', False), ('ACM Computing Surveys, 54', True), ('(11s), 1–32. https://doi.org/10.1145/3510611', False)]]
     firestore_refs += [[('Aguilar Vera, R., Naal Jácome, A., Díaz Mendoza, J., & Gómez Gómez, O. (2023). NoSQL database modeling and management: A systematic literature review. ', False), ('Revista Facultad de Ingeniería, 32', True), ('(65), e16519. https://doi.org/10.19053/01211129.v32.n65.2023.16519', False)], [('Ali, A., Naeem, S., Anam, S., & Ahmed, M. (2023). A state of art survey for big data processing and NoSQL database architecture. ', False), ('International Journal of Computing and Digital Systems, 14', True), ('(1), 297–309. https://doi.org/10.12785/ijcds/140124', False)], [('Ferreira, S., Mendonça, J., Nogueira, B., Tiengo, W., & Andrade, E. (2025). Benchmarking consistency levels of cloud-distributed NoSQL databases using YCSB. ', False), ('IEEE Access, 13', True), (', 63428–63438. https://doi.org/10.1109/ACCESS.2025.3558923', False)], [('Hamaji, K., & Nakamoto, Y. (2024). A MongoDB document reconstruction support system using natural language processing. ', False), ('Software, 3', True), ('(2), 206–225. https://doi.org/10.3390/software3020010', False)], [('Khan, W., Kumar, T., Zhang, C., Raj, K., Roy, A. M., & Luo, B. (2023). SQL and NoSQL database software architecture performance analysis and assessments—A systematic literature review. ', False), ('Big Data and Cognitive Computing, 7', True), ('(2), 97. https://doi.org/10.3390/bdcc7020097', False)], [('Kpekpassi, D., & Faye, D. (2025). NoSQL databases: A survey. ', False), ('African Journal of Research in Computer Science and Applied Mathematics, 43', True), ('. https://doi.org/10.46298/arima.13970', False)], [('Zmaranda, D. R., Moisi, C. I., Győrödi, C. A., Győrödi, R. Ş., & Bandici, L. (2021). An analysis of the performance and configuration features of MySQL document store and Elasticsearch as an alternative backend in a data replication solution. ', False), ('Applied Sciences, 11', True), ('(24), 11590. https://doi.org/10.3390/app112411590', False)]]
+    firestore_refs += [
+        [('Ciumac, M., Győrödi, C. A., Győrödi, R. Ș., & Costea, F. M. (2026). Performance evaluation of MongoDB and RavenDB in IIoT-inspired data-intensive mobile and web applications. ', False), ('Future Internet, 18', True), ('(1), 57. https://doi.org/10.3390/fi18010057', False)],
+        [('Qaddara, I., Alraba’nah, Y., & Hiari, M. O. (2025). Evaluation of SQL and NoSQL databases on parallel processing. ', False), ('Engineering, Technology & Applied Science Research, 15', True), ('(4), 24298–24304. https://doi.org/10.48084/etasr.10620', False)],
+    ]
     firestore_refs.sort(key=lambda ref: ref[0][0].lower())  # APA: urut alfabetis penulis
     for ref in firestore_refs:
         add_reference(doc, ref)
-    add_placeholder(
-        doc,
-        "[Josua: add the RavenDB references and sort all entries alphabetically. Total must exceed 20 with >=80% journal "
-        "articles from 2021–2026. The list now has 17 journal articles and 4 non-journal sources (21 references, 81%). "
-        "Every entry must be cited in the text (e.g., in Related Work); remove any that end up uncited.]"
-    )
 
     out_path = root_dir / "BDL_Kelompok5_PaperJICSA.docx"
     doc.save(out_path)
