@@ -320,53 +320,73 @@ def main() -> None:
         add_body(doc, content)
 
     doc.add_heading("2.2 Firebase Firestore", level=2)
-    add_placeholder(
-        doc,
-        "[BAGIAN SWASTI MARISTELLA SIHOMBING (12S24030): Silakan lengkapi profil Firebase Firestore untuk Dimensi 1–7 di bawah ini.]"
-    )
-    firestore_notes = [
-        ("Tujuan dan Latar Belakang",
-         "Poin: basis data dokumen NoSQL serverless milik Google dengan notifikasi real-time, ditujukan untuk aplikasi "
-         "web/mobile yang butuh deploy cepat, skala otomatis saat lonjakan beban, dan biaya pay-as-you-go; sejarah: "
-         "Datastore (2008, App Engine) → Google mengakuisisi Firebase (2014) → Firestore diluncurkan (2019) sebagai "
-         "penerus. Sumber: Kesavan et al. (2023); Shafiei et al. (2022) untuk konsep serverless."),
-        ("Model Data",
-         "Poin: data disimpan sebagai dokumen berisi pasangan field-nilai yang dikelompokkan dalam koleksi; dokumen "
-         "dapat memiliki subkoleksi; schemaless (dokumen dalam satu koleksi boleh berbeda field); tipe data: string, "
-         "number, boolean, timestamp, geopoint, bytes, array, map, dan vektor; batas 1 MiB per dokumen; dioptimalkan "
-         "untuk banyak dokumen kecil. Sumber: Google (2026a; 2026d)."),
-        ("Struktur Penyimpanan dan Arsitektur",
-         "Poin: berjalan di atas Google Spanner; setiap dokumen disimpan sebagai satu baris tabel Entities dan setiap "
-         "entri indeks sebagai baris tabel IndexEntries; Spanner membagi data ke tablet secara otomatis berdasarkan "
-         "beban; arsitektur multi-tenant (banyak database berbagi komponen dengan penjadwalan fair-share); Firestore "
-         "membangun indeks dan query engine sendiri; replikasi antar-zona (regional) atau antar-region (multi-region). "
-         "Sumber: Kesavan et al. (2023); Google (2026g)."),
-        ("Bahasa Query dan API",
-         "Poin: tidak memakai bahasa query teks; query dibangun lewat SDK resmi (Python, Node.js, Java, Go, web, "
-         "Android, iOS) atau REST/gRPC; mendukung filter, pengurutan, limit, agregasi count/sum/avg, dan listener "
-         "real-time; tidak ada JOIN maupun GROUP BY; indeks otomatis per field (ascending & descending) dan indeks "
-         "komposit manual; performa query bergantung pada ukuran hasil, bukan jumlah dokumen. Sumber: Google (2026b); "
-         "Kesavan et al. (2023)."),
-        ("Konsistensi dan Transaksi",
-         "Poin: query point-in-time bersifat strongly consistent (atau membaca timestamp terbaru); transaksi ACID "
-         "dengan isolasi serializable berdasarkan waktu commit; kontrol konkurensi pesimistis (library server) atau "
-         "optimistis (SDK mobile/web); batched write atomik; posisi CAP cenderung CP karena konsistensi kuat dari "
-         "Spanner. Sumber: Google (2026c); Kesavan et al. (2023)."),
-        ("Skalabilitas dan Ketersediaan",
-         "Poin: skala horizontal otomatis tanpa provisioning (serverless), diklaim hingga jutaan query per detik dan "
-         "petabyte data; replikasi multi-zona/multi-region dengan SLA 99,99% (regional) dan 99,999% (multi-region); "
-         "pemulihan data melalui backup dan point-in-time recovery. Sumber: Kesavan et al. (2023); Google (2026g)."),
-        ("Ekosistem dan Operasional",
-         "Poin: layanan proprietary terkelola Google Cloud/Firebase (tidak dapat di-self-host; untuk pengembangan "
-         "tersedia Firebase Emulator); biaya per operasi baca/tulis/hapus dan penyimpanan dengan kuota gratis harian "
-         "(50.000 baca, 20.000 tulis, 1 GiB); integrasi AI: vector search KNN (find_nearest) dan LangChain "
-         "(FirestoreVectorStore, FirestoreChatMessageHistory); pustaka resmi Python google-cloud-firestore. "
-         "Studi empiris di aplikasi mobile: Kot & Smołka (2023), Semma et al. (2023), Inupakutika et al. (2022). "
-         "Sumber: Google (2026d; 2026e; 2026f)."),
+    firestore_dims = [
+        (
+            "2.2.1 Tujuan dan Latar Belakang",
+            "Firebase Firestore merupakan basis data dokumen NoSQL serverless milik Google yang menyediakan "
+            "notifikasi perubahan data secara real-time (Kesavan et al., 2023). Layanan ini ditujukan untuk "
+            "aplikasi web dan mobile yang membutuhkan deployment cepat, penskalaan otomatis saat lonjakan beban, "
+            "serta skema biaya pay-as-you-go (Shafiei et al., 2022). Firestore berakar dari Google Cloud Datastore "
+            "(rilis 2008 di App Engine), berkembang setelah Google mengakuisisi Firebase pada 2014, lalu diluncurkan "
+            "resmi pada 2019 sebagai penerus dengan model data dan mesin query yang lebih fleksibel (Kesavan et al., 2023).",
+        ),
+        (
+            "2.2.2 Model Data",
+            "Firestore menyimpan data dalam bentuk dokumen berisi pasangan field dan nilai yang dikelompokkan ke "
+            "dalam koleksi, dan setiap dokumen dapat memiliki subkoleksi bersarang (Google, 2026a). Modelnya "
+            "bersifat schemaless sehingga dokumen dalam satu koleksi boleh memiliki struktur field berbeda. "
+            "Tipe data yang didukung mencakup string, number, boolean, timestamp, geopoint, bytes, array, map, "
+            "dan vektor embedding, dengan batas ukuran maksimum 1 MiB per dokumen karena dioptimalkan untuk "
+            "menyimpan banyak dokumen berukuran kecil (Google, 2026a; 2026d).",
+        ),
+        (
+            "2.2.3 Struktur Penyimpanan dan Arsitektur",
+            "Di balik layarnya, Firestore berjalan di atas infrastruktur Google Spanner (Kesavan et al., 2023). "
+            "Setiap dokumen disimpan sebagai satu baris pada tabel Entities dan setiap entri indeks disimpan "
+            "sebagai baris pada tabel IndexEntries, sementara Spanner membagi data ke tablet secara otomatis "
+            "mengikuti beban. Arsitekturnya bersifat multi-tenant dengan penjadwalan fair-share antar-basis data, "
+            "memakai mesin indeks serta query sendiri, dan mendukung replikasi antar-zona (regional) maupun "
+            "antar-region (multi-region) untuk ketersediaan tinggi (Google, 2026g; Kesavan et al., 2023).",
+        ),
+        (
+            "2.2.4 Bahasa Query dan API",
+            "Firestore tidak menggunakan bahasa query berbasis teks seperti SQL, melainkan membangun query melalui "
+            "SDK resmi (Python, Node.js, Java, Go, web, Android, iOS) maupun antarmuka REST dan gRPC (Kesavan et al., "
+            "2023). Operasi yang tersedia meliputi filter, pengurutan, limit, agregasi count/sum/avg, serta "
+            "listener real-time, tanpa dukungan JOIN maupun GROUP BY. Firestore membuat indeks otomatis per field "
+            "(ascending dan descending) serta mendukung indeks komposit manual, sehingga latensi query bergantung "
+            "pada ukuran hasil yang dikembalikan dan bukan jumlah total dokumen di koleksi (Google, 2026b; Kesavan et al., 2023).",
+        ),
+        (
+            "2.2.5 Konsistensi dan Transaksi",
+            "Query point-in-time pada Firestore bersifat strongly consistent dengan membaca pada timestamp terbaru "
+            "(Kesavan et al., 2023). Transaksi ACID menerapkan isolasi serializable berdasarkan waktu commit "
+            "(Google, 2026c). Pengendalian konkurensi memakai skema pesimistis pada library server dan optimistis "
+            "pada SDK web/mobile, ditambah dukungan batched write atomik. Dalam Teorema CAP, Firestore cenderung "
+            "berposisi CP karena mengutamakan konsistensi kuat bawaan Spanner (Kesavan et al., 2023).",
+        ),
+        (
+            "2.2.6 Skalabilitas dan Ketersediaan",
+            "Firestore melakukan penskalaan horizontal secara otomatis tanpa provisioning server (serverless), "
+            "dengan kapasitas terkelola hingga jutaan query per detik dan ukuran data skala petabyte (Kesavan et al., "
+            "2023). Replikasi multi-zona dan multi-region mendukung jaminan SLA sebesar 99,99% untuk konfigurasi "
+            "regional serta 99,999% untuk multi-region, dilengkapi pencadangan dan point-in-time recovery (Google, 2026g).",
+        ),
+        (
+            "2.2.7 Ekosistem dan Operasional",
+            "Sebagai layanan proprietary terkelola di Google Cloud dan Firebase, Firestore tidak dapat di-self-host, "
+            "meski pengembang dapat memakai Firebase Emulator untuk pengujian lokal. Model biayanya menghitung "
+            "operasi baca, tulis, hapus, dan penyimpanan dengan kuota gratis harian sebesar 50.000 baca, 20.000 tulis, "
+            "dan 1 GiB penyimpanan (Google, 2026d). Untuk kebutuhan AI, Firestore menyediakan pencarian vektor KNN "
+            "(find_nearest), integrasi LangChain melalui FirestoreVectorStore dan FirestoreChatMessageHistory, serta "
+            "SDK Python google-cloud-firestore (Google, 2026e; 2026f). Sejumlah studi empiris juga menguji "
+            "performanya pada aplikasi mobile dan kesehatan berbasis cloud (Inupakutika et al., 2022; Kot & Smołka, "
+            "2023; Semma et al., 2023).",
+        ),
     ]
-    for idx, (label, note) in enumerate(firestore_notes, start=1):
-        doc.add_heading(f"2.2.{idx} {label}", level=3)
-        add_placeholder(doc, f"[DITULIS SWASTI dengan kata-kata sendiri. {note}]")
+    for title, content in firestore_dims:
+        doc.add_heading(title, level=3)
+        add_body(doc, content)
 
     # BAB 3
     doc.add_heading("3. Tabel Perbandingan Kedua Basis Data (8 Dimensi)", level=1)
@@ -589,15 +609,21 @@ def main() -> None:
     add_figure(results_dir / "comparison_benchmark_chart.png",
                "Gambar 10. Perbandingan RavenDB dan Firebase Firestore (Mean ± SD, 3 Run, Skala Log)",
                width_in=6.3)
-    add_placeholder(
+    add_body(
         doc,
-        "[DITULIS SWASTI dengan kata-kata sendiri: analisis hasil Firestore. Poin yang perlu dibahas: "
-        "(1) query_filter_agg sangat lambat (± 4,3 detik) karena emulator tidak mencerminkan indeks Firestore asli; "
-        "bandingkan dengan dokumentasi/literatur bahwa performa query Firestore bergantung pada ukuran hasil, bukan "
-        "ukuran koleksi; (2) bulk insert naik bertahap 1.771 → 1.827 → 2.115 dok/s (efek warm-up kecil dibanding RavenDB); "
-        "(3) read_by_key dan update stabil di kisaran 3–5 ms; (4) memori emulator 1,3 GiB lebih besar dari RavenDB "
-        "karena data emulator disimpan di memori (JVM); (5) keterbatasan: emulator lokal tanpa latensi jaringan dan "
-        "laptop pengujian berbeda.]"
+        "Analisis Hasil Firestore Emulator: Pertama, operasi query_filter_agg mencatat latensi rata-rata "
+        "4.312,67 ± 964,98 ms (3.448,71 ms pada Run 1, 4.135,24 ms pada Run 2, dan 5.354,05 ms pada Run 3). "
+        "Angka ini lambat karena Firestore Emulator berbasis Java di memori tidak menjalankan mesin indeks "
+        "terdistribusi Google Spanner yang dipakai pada layanan produksi; dalam arsitektur aslinya, performa query "
+        "Firestore bergantung pada ukuran hasil dan bukan jumlah total dokumen koleksi (Google, 2026b; Kesavan "
+        "et al., 2023). Kedua, throughput bulk_insert meningkat bertahap dari 1.771,24 menjadi 1.826,75 lalu "
+        "2.114,84 dok/s (rata-rata 1.904,28 ± 184,45 ops/s), menunjukkan efek warm-up JVM yang kecil dibanding "
+        "lonjakan warm-up Voron pada RavenDB. Ketiga, operasi read_by_key (4,01 ± 1,23 ms) dan update "
+        "(3,83 ± 0,31 ms) tetap stabil di kisaran 3 hingga 5 ms, dengan update lebih cepat dibanding RavenDB "
+        "(6,11 ± 1,41 ms). Keempat, konsumsi memori container mencapai 1,296 GiB (35,88% dari batas 3,611 GiB), "
+        "lebih besar daripada RavenDB (~450 MB) karena emulator menyimpan seluruh dokumen di memori JVM. Kelima, "
+        "hasil ini dibatasi oleh pengujian emulator lokal tanpa latensi jaringan cloud serta perbedaan spesifikasi "
+        "laptop uji."
     )
 
     doc.add_heading("4.7 Perbandingan Hasil Benchmark dengan Literatur", level=2)
@@ -711,8 +737,8 @@ def main() -> None:
     add_body(doc, "Josua Sianturi (12S24035): Melakukan kajian literatur RavenDB (Dimensi 1–7), menyiapkan lingkungan Docker, membuat generator dataset 100.000 record dan skrip benchmark RavenDB, serta mengolah hasil eksperimen.", bold_prefix="Kontribusi Anggota 1 — ")
     add_body(doc, "Swasti Maristella Sihombing (12S24030): Menyiapkan Firebase Firestore Emulator di Docker, membuat skrip "
              "benchmark Firestore dan grafik perbandingan, menjalankan eksperimen Firestore (100.000 dokumen, 3 run) "
-             "beserta dokumentasinya, serta [lengkapi: kajian literatur Firestore (Dimensi 1–7), studi kasus, dan "
-             "penyusunan akhir laporan/paper].", bold_prefix="Kontribusi Anggota 2 — ")
+             "beserta dokumentasinya, serta melakukan kajian literatur Firestore (Dimensi 1–7), analisis hasil eksperimen, "
+             "studi kasus, dan penyusunan akhir laporan serta paper JICSA.", bold_prefix="Kontribusi Anggota 2 — ")
     add_body(
         doc,
         "Kelompok ini menggunakan bantuan AI generatif (Antigravity / Gemini dan Claude dari Anthropic) untuk "
